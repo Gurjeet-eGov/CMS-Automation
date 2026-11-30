@@ -373,10 +373,32 @@ export async function openFromInboxInNewTab(page: Page, srid: string): Promise<{
 
 // ── idle timeout (SEC/021–027, 033–039) ──────────────────────────────────────
 
-/** A browser (context) whose clock the test controls, installed before any page loads. */
+/**
+ * A signed-in tab for the idle checks: the portal's idleSignIn way ('api' unless
+ * the portal says 'form' — see Portal.idleSignIn for why the configurator does).
+ */
+function idleTab(portal: Portal, ctx: BrowserContext, cred: Credential): Promise<Page> {
+  return signedInTab(portal, ctx, cred, portal.idleSignIn ?? 'api');
+}
+
+/**
+ * A browser (context) whose clock the test controls, installed before any page
+ * loads. requestIdleCallback is backed by the faked setTimeout there: a library
+ * the configurator bundles (session replay) schedules with requestIdleCallback
+ * and cancels with clearTimeout — harmless in a real browser, but Playwright's
+ * fake clock rejects it ("timer created with requestIdleCallback() but cleared
+ * with clearTimeout()"), and that error can stall its timers, the idle timer
+ * among them, so the automatic sign-out would sometimes never come.
+ */
 async function clockedContext(browser: Browser): Promise<BrowserContext> {
   const ctx = await browser.newContext();
   await ctx.clock.install();
+  await ctx.addInitScript(() => {
+    const w = window as any;
+    w.requestIdleCallback = (cb: (d: { didTimeout: boolean; timeRemaining: () => number }) => void, opts?: { timeout?: number }) =>
+      w.setTimeout(() => cb({ didTimeout: false, timeRemaining: () => 0 }), Math.min(opts?.timeout ?? 1, 50));
+    w.cancelIdleCallback = (id: number) => w.clearTimeout(id);
+  });
   return ctx;
 }
 
@@ -401,10 +423,20 @@ async function userActivity(page: Page): Promise<void> {
   await page.locator('body').click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
 }
 
-/** Activity, then jump the clock — so only the jump counts as idle time. */
-async function idleFor(ctx: BrowserContext, page: Page, ms: number): Promise<void> {
-  await userActivity(page);
+/**
+ * Jump the faked clock, then run the portal's afterClockJump on every tab of
+ * that browser (the configurator's: a focus event, so its own idle check runs —
+ * see Portal.afterClockJump).
+ */
+async function tick(portal: Portal, ctx: BrowserContext, ms: number): Promise<void> {
   await ctx.clock.runFor(ms);
+  if (portal.afterClockJump) for (const p of ctx.pages()) await portal.afterClockJump(p);
+}
+
+/** Activity, then jump the clock — so only the jump counts as idle time. */
+async function idleFor(portal: Portal, ctx: BrowserContext, page: Page, ms: number): Promise<void> {
+  await userActivity(page);
+  await tick(portal, ctx, ms);
 }
 
 /** Wait (real time) for the tab to land on the sign-in page after a jump. */
@@ -444,20 +476,20 @@ export async function popupThenStayThenSignOut(portal: Portal, browser: Browser,
   const sure = `${POPUP_SURE_BEFORE_LIMIT_MS / 1000} s before the limit`;
   const ctx = await clockedContext(browser);
   try {
-    const page = await signedInTab(portal, ctx, a);
+    const page = await idleTab(portal, ctx, a);
     const token = await portal.readToken(page);
-    await idleFor(ctx, page, cfg.warnAtMs - MARGIN_MS);
+    await idleFor(portal, ctx, page, cfg.warnAtMs - MARGIN_MS);
     expect(await isSignedIn(portal, page, 5_000), `${portal.name}: still signed in ${MARGIN_MS / 1000} s before the warning (positive control)`).toBe(true);
     expect(await popupVisible(portal, page), `${portal.name}: the pop-up must not appear before limit − warning`).toBe(false);
-    await ctx.clock.runFor(toPopupSure(cfg));
+    await tick(portal, ctx, toPopupSure(cfg));
     await expect(popup(portal, page).stay, `${portal.name}: the pop-up must be showing by ${sure}`).toBeVisible({ timeout: 10_000 });
     await expect(popup(portal, page).signOut).toBeVisible();
 
     await popup(portal, page).stay.click();
     await expect(popup(portal, page).stay, `${portal.name}: "Stay signed in" must close the pop-up`).toBeHidden({ timeout: 10_000 });
-    await ctx.clock.runFor(cfg.warnAtMs - MARGIN_MS);
+    await tick(portal, ctx, cfg.warnAtMs - MARGIN_MS);
     expect(await popupVisible(portal, page), `${portal.name}: after "Stay signed in" the timer restarts — no pop-up before a full limit − warning`).toBe(false);
-    await ctx.clock.runFor(toPopupSure(cfg));
+    await tick(portal, ctx, toPopupSure(cfg));
     await expect(popup(portal, page).signOut, `${portal.name}: the pop-up must be back by ${sure} of the restarted timer`).toBeVisible({ timeout: 10_000 });
 
     await popup(portal, page).signOut.click();
@@ -478,13 +510,13 @@ export async function popupThenStayThenSignOut(portal: Portal, browser: Browser,
 export async function ignoredPopupSignsOutAtLimit(portal: Portal, browser: Browser, a: Credential, cfg: { limitMs: number; warnAtMs: number }): Promise<void> {
   const ctx = await clockedContext(browser);
   try {
-    const page = await signedInTab(portal, ctx, a);
+    const page = await idleTab(portal, ctx, a);
     note(`${portal.name}: idle limit under test ${cfg.limitMs / 1000} s (${process.env.SESSION_IDLE_LIMIT_SECONDS ? 'SESSION_IDLE_LIMIT_SECONDS' : 'product default'}); pop-up at ${cfg.warnAtMs / 1000} s`);
     const token = await portal.readToken(page);
     expect(await tokenStatus(token), `${portal.name}: token live before going idle (positive control)`).toBe(200);
-    await idleFor(ctx, page, cfg.limitMs - MARGIN_MS);
+    await idleFor(portal, ctx, page, cfg.limitMs - MARGIN_MS);
     expect(await portal.onLoginGate(page), `${portal.name}: not signed out ${MARGIN_MS / 1000} s before the limit`).toBe(false);
-    await ctx.clock.runFor(MARGIN_MS + PAST_DUE_MS);
+    await tick(portal, ctx, MARGIN_MS + PAST_DUE_MS);
     expect(await landsOnLogin(portal, page), `${portal.name}: must be signed out automatically at the limit`).toBe(true);
     const message = await extraLoginLines(browser, page);
     expect(message.length, `${portal.name}: the sign-in page must say the user was signed out for inactivity`).toBeGreaterThan(0);
@@ -504,14 +536,14 @@ export async function ignoredPopupSignsOutAtLimit(portal: Portal, browser: Brows
 export async function halfFilledFormNotKept(portal: Portal, browser: Browser, a: Credential, cfg: { limitMs: number; warnAtMs: number }): Promise<void> {
   const ctx = await clockedContext(browser);
   try {
-    const page = await signedInTab(portal, ctx, a);
+    const page = await idleTab(portal, ctx, a);
     await page.goto(portal.formUrl, { waitUntil: 'domcontentloaded' });
     const field = page.locator('input[type="text"]:visible, textarea:visible').first();
     await expect(field, `${portal.name}: the form page must show a text field (positive control)`).toBeVisible({ timeout: 20_000 });
     const marker = `SC${Date.now()}`;
     await field.fill(marker);
     await expect(field).toHaveValue(marker);
-    await idleFor(ctx, page, cfg.limitMs + 2_000);
+    await idleFor(portal, ctx, page, cfg.limitMs + 2_000);
     expect(await landsOnLogin(portal, page), `${portal.name}: must be signed out automatically at the limit`).toBe(true);
     await portal.signInViaApi(page, a);
     await page.goto(portal.formUrl, { waitUntil: 'domcontentloaded' });
@@ -530,13 +562,13 @@ export async function halfFilledFormNotKept(portal: Portal, browser: Browser, a:
 export async function userEventsResetTimer(portal: Portal, browser: Browser, a: Credential, cfg: { limitMs: number; warnAtMs: number }): Promise<void> {
   const ctx = await clockedContext(browser);
   try {
-    const page = await signedInTab(portal, ctx, a);
-    await idleFor(ctx, page, cfg.warnAtMs - MARGIN_MS);
-    await idleFor(ctx, page, cfg.warnAtMs - MARGIN_MS); // activity in between, so the total passed the warning time
+    const page = await idleTab(portal, ctx, a);
+    await idleFor(portal, ctx, page, cfg.warnAtMs - MARGIN_MS);
+    await idleFor(portal, ctx, page, cfg.warnAtMs - MARGIN_MS); // activity in between, so the total passed the warning time
     expect(await popupVisible(portal, page), `${portal.name}: activity must reset the timer — no pop-up yet`).toBe(false);
     expect(await isSignedIn(portal, page, 5_000), `${portal.name}: still signed in (positive control)`).toBe(true);
     // No activity from here: background calls alone must not hold the session open.
-    await ctx.clock.runFor(toPopupSure(cfg));
+    await tick(portal, ctx, toPopupSure(cfg));
     await expect(
       popup(portal, page).stay,
       `${portal.name}: without user events the pop-up must be showing by ${POPUP_SURE_BEFORE_LIMIT_MS / 1000} s before the limit, background calls notwithstanding`,
@@ -550,14 +582,14 @@ export async function userEventsResetTimer(portal: Portal, browser: Browser, a: 
 export async function activeInAnyTabKeepsSession(portal: Portal, browser: Browser, a: Credential, cfg: { limitMs: number; warnAtMs: number }): Promise<void> {
   const ctx = await clockedContext(browser);
   try {
-    const quiet = await signedInTab(portal, ctx, a);
-    const busy = await signedInTab(portal, ctx, a);
+    const quiet = await idleTab(portal, ctx, a);
+    const busy = await idleTab(portal, ctx, a);
     const step = Math.max(10_000, Math.floor(cfg.warnAtMs / 2));
-    for (let elapsed = 0; elapsed < cfg.limitMs + step; elapsed += step) await idleFor(ctx, busy, step);
+    for (let elapsed = 0; elapsed < cfg.limitMs + step; elapsed += step) await idleFor(portal, ctx, busy, step);
     expect(await isSignedIn(portal, quiet, 5_000), `${portal.name}: the idle tab must stay signed in while the same user is active in another tab`).toBe(true);
     expect(await popupVisible(portal, quiet), `${portal.name}: no pop-up in the idle tab while the user is active elsewhere`).toBe(false);
     // Positive control: with no activity anywhere, the session ends.
-    await ctx.clock.runFor(cfg.limitMs + 2_000);
+    await tick(portal, ctx, cfg.limitMs + 2_000);
     expect(await landsOnLogin(portal, quiet), `${portal.name}: with no activity anywhere the session must end (control)`).toBe(true);
   } finally {
     await ctx.close();
@@ -573,11 +605,11 @@ export async function perBrowserCounters(portal: Portal, browser: Browser, a: Cr
   const x = await clockedContext(browser);
   const y = await clockedContext(browser);
   try {
-    const ax = await signedInTab(portal, x, a);
-    const ay = await signedInTab(portal, y, a);
+    const ax = await idleTab(portal, x, a);
+    const ay = await idleTab(portal, y, a);
     const tokenX = await portal.readToken(ax);
     expect(await tokenStatus(tokenX), `${portal.name}: browser X's token live before browser Y idles (positive control)`).toBe(200);
-    await idleFor(y, ay, cfg.limitMs + 2_000);
+    await idleFor(portal, y, ay, cfg.limitMs + 2_000);
     expect(await landsOnLogin(portal, ay), `${portal.name}: browser Y must time out on its own counter`).toBe(true);
     expect(await popupVisible(portal, ax), `${portal.name}: browser X's counter must not have moved with Y's`).toBe(false);
     expect(await tokenStatus(tokenX), `${portal.name}: the automatic sign-out in browser Y must end the same user's session in browser X (shared token refused)`).not.toBe(200);
@@ -600,17 +632,17 @@ export async function differentUsersTimeOutIndependently(portal: Portal, browser
   const sure = `${POPUP_SURE_BEFORE_LIMIT_MS / 1000} s before the limit`;
   const ctx = await clockedContext(browser);
   try {
-    const tabA = await signedInTab(portal, ctx, a);
-    const tabB = await signedInTab(portal, ctx, b);
+    const tabA = await idleTab(portal, ctx, a);
+    const tabB = await idleTab(portal, ctx, b);
     // Both users start idle at the same moment.
     await userActivity(tabA);
-    await idleFor(ctx, tabB, cfg.warnAtMs - MARGIN_MS);
+    await idleFor(portal, ctx, tabB, cfg.warnAtMs - MARGIN_MS);
     expect(await isSignedIn(portal, tabA, 5_000), `${portal.name}: user A still signed in before the warning (positive control)`).toBe(true);
     expect(await isSignedIn(portal, tabB, 5_000), `${portal.name}: user B still signed in before the warning (positive control)`).toBe(true);
     expect(await popupVisible(portal, tabB), `${portal.name}: user B must have no pop-up before limit − warning`).toBe(false);
     expect(await popupVisible(portal, tabA), `${portal.name}: user A must have no pop-up before limit − warning`).toBe(false);
 
-    await ctx.clock.runFor(toPopupSure(cfg));
+    await tick(portal, ctx, toPopupSure(cfg));
     await expect(popup(portal, tabB).stay, `${portal.name}: the idle user B must get the pop-up by ${sure}`).toBeVisible({ timeout: 10_000 });
     await expect(popup(portal, tabA).stay, `${portal.name}: user A, idle as long, must have its own pop-up by ${sure}`).toBeVisible({ timeout: 10_000 });
 
@@ -619,9 +651,113 @@ export async function differentUsersTimeOutIndependently(portal: Portal, browser
     expect(await popupVisible(portal, tabB), `${portal.name}: "Stay signed in" for user A must not close user B's pop-up`).toBe(true);
 
     // A carries on; B stays idle past the limit.
-    await idleFor(ctx, tabA, POPUP_SURE_BEFORE_LIMIT_MS + PAST_DUE_MS);
+    await idleFor(portal, ctx, tabA, POPUP_SURE_BEFORE_LIMIT_MS + PAST_DUE_MS);
     expect(await landsOnLogin(portal, tabB), `${portal.name}: user B, idle in its own window, must be signed out at the limit even though user A is active in the same browser`).toBe(true);
     expect(await isSignedIn(portal, tabA, 5_000), `${portal.name}: the active user A must stay signed in`).toBe(true);
+  } finally {
+    await ctx.close();
+  }
+}
+
+// ── one employee across the three portals (SEC/052–053) ──────────────────────
+
+/**
+ * User A of the candidates and the mobile number on its user record (the
+ * sign-in response's UserRequest.mobileNumber), for signing the same person in
+ * to the citizen UI. Never the admin or CITY_ADMIN_USER (candidatesFromEnv()
+ * leaves both out): these checks log A out.
+ */
+export async function employeeWithMobile(): Promise<{ cred: Credential; mobile: string } | { skip: string }> {
+  const u = await usersFor('employee');
+  if ('skip' in u) return u;
+  const p = await resolveCredential(u.a.user, u.a.pass);
+  const mobile = String((p?.userInfo as Record<string, unknown> | undefined)?.mobileNumber ?? '').trim();
+  if (!mobile) {
+    return { skip: `employee ${u.a.user} has no mobile number on its user record; the cross-portal checks sign the same person in to the citizen UI with it` };
+  }
+  return { cred: u.a, mobile };
+}
+
+type PortalTabs = Record<PortalName, Page>;
+
+/**
+ * One browser, three tabs, one person: the employee UI and the configurator
+ * with the employee's code and password, the citizen UI with its mobile number
+ * (OTP). Each tab is on a page that needs the session (it calls the API), so a
+ * dead token shows on the next reload. Positive control: each is signed in.
+ */
+async function samePersonInThreePortals(ctx: BrowserContext, who: { cred: Credential; mobile: string }): Promise<PortalTabs> {
+  const tabs = {
+    employee: await signedInTab(PORTALS.employee, ctx, who.cred),
+    configurator: await signedInTab(PORTALS.configurator, ctx, who.cred),
+    citizen: await signedInTab(PORTALS.citizen, ctx, { user: who.mobile, pass: '' }),
+  };
+  for (const name of ['employee', 'configurator', 'citizen'] as const) {
+    await tabs[name].goto(PORTALS[name].protectedUrl, { waitUntil: 'domcontentloaded' });
+    expect(await isSignedIn(PORTALS[name], tabs[name]), `${name}: a protected page opens while signed in (positive control)`).toBe(true);
+  }
+  return tabs;
+}
+
+/**
+ * SEC/052 — the employee UI and the configurator, for the same person, share
+ * one session (same user, same token); the citizen UI is a separate account
+ * with its own token; after a reload each tab is still signed in as its own user.
+ */
+export async function samePersonAcrossPortals(browser: Browser, who: { cred: Credential; mobile: string }): Promise<void> {
+  const ctx = await browser.newContext();
+  try {
+    const tabs = await samePersonInThreePortals(ctx, who);
+    const uid = { e: await PORTALS.employee.readUserId(tabs.employee), c: await PORTALS.configurator.readUserId(tabs.configurator), z: await PORTALS.citizen.readUserId(tabs.citizen) };
+    const tok = { e: await PORTALS.employee.readToken(tabs.employee), c: await PORTALS.configurator.readToken(tabs.configurator), z: await PORTALS.citizen.readToken(tabs.citizen) };
+    for (const [label, t] of [['employee UI', tok.e], ['configurator', tok.c], ['citizen UI', tok.z]] as const) {
+      expect(await tokenStatus(t), `${label}: token live (positive control)`).toBe(200);
+    }
+    expect(uid.c, 'the employee UI and the configurator must be signed in as the same user').toBe(uid.e);
+    expect(tok.c === tok.e, 'the employee UI and the configurator, for the same user, must share one auth token').toBe(true);
+    expect(uid.z, 'the citizen UI must be a separate (citizen) account').not.toBe(uid.e);
+    expect(tok.z === tok.e, 'the citizen UI must hold its own token, separate from the employee session').toBe(false);
+    for (const name of ['employee', 'configurator', 'citizen'] as const) {
+      const before = await PORTALS[name].readUserId(tabs[name]);
+      await reloadAndSettle(tabs[name]);
+      expect(await isSignedIn(PORTALS[name], tabs[name]), `${name}: still signed in after a reload, with the other two portals open in the same browser`).toBe(true);
+      expect(await PORTALS[name].readUserId(tabs[name]), `${name}: still its own user after a reload`).toBe(before);
+    }
+  } finally {
+    await ctx.close();
+  }
+}
+
+/**
+ * SEC/052 · 053 — log out of one portal with its Logout control (which must take
+ * that tab to sign-in) and check the other two: the employee UI and the
+ * configurator are one session (shared token), so logging out of either ends
+ * both; the citizen UI is separate, so it survives either, and logging out of it
+ * leaves the employee session alone.
+ */
+export async function logoutFromOnePortal(browser: Browser, who: { cred: Credential; mobile: string }, from: PortalName): Promise<void> {
+  const ctx = await browser.newContext();
+  try {
+    const tabs = await samePersonInThreePortals(ctx, who);
+    const shared = await PORTALS.employee.readToken(tabs.employee);
+    const citizen = await PORTALS.citizen.readToken(tabs.citizen);
+    expect(await tokenStatus(shared), 'employee session token live before logout (positive control)').toBe(200);
+    expect(await tokenStatus(citizen), 'citizen token live before logout (positive control)').toBe(200);
+
+    await PORTALS[from].logout(tabs[from]);
+
+    const ended: PortalName[] = from === 'citizen' ? ['citizen'] : ['employee', 'configurator'];
+    const kept: PortalName[] = from === 'citizen' ? ['employee', 'configurator'] : ['citizen'];
+    expect(await tokenStatus(from === 'citizen' ? citizen : shared), `${from}: its token must be refused after logout`).not.toBe(200);
+    expect(await tokenStatus(from === 'citizen' ? shared : citizen), `logout on the ${from} must not end the ${from === 'citizen' ? 'employee/configurator' : 'citizen'} session`).toBe(200);
+    for (const name of ended.filter((n) => n !== from)) {
+      await reloadAndSettle(tabs[name]);
+      expect(await endsSignedOut(PORTALS[name], tabs[name]), `${name}: shares the session with the ${from}, so after its logout the reloaded tab must land on sign-in`).toBe(true);
+    }
+    for (const name of kept) {
+      await reloadAndSettle(tabs[name]);
+      expect(await isSignedIn(PORTALS[name], tabs[name]), `${name}: a separate session, so it must stay signed in after logout on the ${from}`).toBe(true);
+    }
   } finally {
     await ctx.close();
   }

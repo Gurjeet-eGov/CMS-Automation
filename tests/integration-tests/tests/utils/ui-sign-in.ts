@@ -68,8 +68,28 @@ export interface Portal {
    * only finds out on its next call). Fails if the control is not found.
    */
   logout(page: Page): Promise<void>;
-  /** The inactivity pop-up — employee and citizen only (the configurator has no idle limit). */
+  /** The inactivity pop-up (all three UIs have an idle limit). */
   idlePopup?(page: Page): IdlePopup;
+  /**
+   * How the idle checks sign this portal in ('api' when unset). 'form' where the
+   * app starts its idle timer while the page first loads with a saved session:
+   * Playwright's faked clock never fires timers a page creates during its first
+   * load, and an API sign-in loads the page with the session already saved, so
+   * the timer would be dead under the fake clock — a test-tool artefact, not
+   * product behaviour (with a real clock it fires). Signing in through the form
+   * starts the timer after the page has loaded, as for a person.
+   */
+  idleSignIn?: 'api' | 'form';
+  /**
+   * Run on each tab after every faked-clock jump in the idle checks. The
+   * configurator checks idleness on a 15 s timer and whenever its window gets
+   * focus; Playwright skips a clock step in a page it cannot evaluate at that
+   * instant, so that timer does not reliably fire inside a jump. A focus event
+   * runs the app's own idle check — it is not user activity (focus does not
+   * reset the idle time), so the app still decides warn / sign out from the
+   * time that passed.
+   */
+  afterClockJump?(page: Page): Promise<void>;
 }
 
 const SIGNAL_TIMEOUT = 30_000;
@@ -292,6 +312,28 @@ const configurator: Portal = {
 
   async readUserId(page) {
     return String((await readJsonKey(page, CONFIGURATOR_SESSION_KEY))?.user?.uuid ?? '');
+  },
+
+  /*
+   * The configurator's inactivity pop-up, as found on cms_pilot — an alert
+   * dialog with a countdown:
+   *   <div role="alertdialog" data-state="open" …>
+   *     … <strong data-testid="idle-countdown">0:46</strong>
+   *     <button class="… border border-input bg-background …">Sign out now</button>
+   *     <button class="… bg-primary text-primary-foreground …">Stay signed in</button>
+   * Matched by that structure — the dialog holding the countdown, its primary
+   * button (stay) and its outline button (sign out); no text is matched.
+   */
+  idlePopup(page) {
+    const root = page.locator('[role="alertdialog"]:has([data-testid="idle-countdown"])');
+    return { root, stay: root.locator('button[class*="bg-primary"]'), signOut: root.locator('button[class*="border-input"]') };
+  },
+
+  idleSignIn: 'form',
+
+  async afterClockJump(page) {
+    if (page.isClosed()) return;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus'))).catch(() => {});
   },
 
   /* The configurator's Log out is an icon-only button: matched by its log-out icon (svg.lucide-log-out). */
