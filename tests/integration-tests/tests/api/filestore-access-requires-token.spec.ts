@@ -4,7 +4,9 @@
  * Requirement (§2): only a signed-in user with a
  * valid access token may use the FileStore API, for one file and for several;
  * there must be no open link that lists files; nothing else in FileStore
- * changed. Manual cases SEC/001–SEC/007.
+ * changed. Manual cases SEC/001–SEC/007, and SEC/056 (uploads are rate-limited
+ * per client address). The rate-limit test runs last in this file and waits
+ * until uploads are accepted again before it finishes.
  *
  * Sibling of api/filestore-fixes-2026-04-29.spec.ts, which covers upload
  * VALIDITY (corrupt / oversized files) with a valid token; this file covers who
@@ -86,6 +88,7 @@ function uploadForm(tenantId: string, name = 'sec-audit.png'): FormData {
 
 const idUrl = (id: string, tenant = TENANT) => `${FS}/id?tenantId=${encodeURIComponent(tenant)}&fileStoreId=${encodeURIComponent(id)}`;
 const urlUrl = (ids: string, tenant = TENANT) => `${FS}/url?tenantId=${encodeURIComponent(tenant)}&fileStoreIds=${encodeURIComponent(ids)}`;
+const tagUrl = (tenant = TENANT) => `${FS}/tag?tenantId=${encodeURIComponent(tenant)}&tag=PGR`;
 
 // ── shared state from beforeAll ──────────────────────────────────────────────
 let adminToken = '';
@@ -137,6 +140,30 @@ test.beforeAll(async () => {
     signedUrl = '';
   }
 });
+
+/**
+ * The four FileStore calls a bad token is tried on — fetch one file (/files/id),
+ * file URLs (/files/url), files by tag (/files/tag) and upload (POST /files) —
+ * and what each did wrong: not refused with 401/403, gave content away, or (for
+ * the upload) stored a file. Empty = all four refused cleanly. `skipTag` leaves
+ * /files/tag out when it does not answer a VALID token (a refusal would prove nothing).
+ */
+async function badTokenProblems(token: string, tenant: string, id: string, which: string, skipTag: boolean): Promise<string[]> {
+  const h = headersFor(style, token);
+  const calls: Array<{ what: string; r: Reply }> = [
+    { what: 'GET /files/id', r: await call(idUrl(id, tenant), { headers: h }) },
+    { what: 'GET /files/url', r: await call(urlUrl(id, tenant), { headers: h }) },
+    { what: 'POST /files (upload)', r: await call(FS, { method: 'POST', headers: h, body: uploadForm(tenant, 'sec-audit-bad-token.png') }) },
+  ];
+  if (!skipTag) calls.push({ what: 'GET /files/tag', r: await call(tagUrl(tenant), { headers: h }) });
+  const problems: string[] = [];
+  for (const { what, r } of calls) {
+    if (![401, 403].includes(r.status)) problems.push(`${what} with a ${which} token was not refused — ${show(r)}`);
+    if (leaks(r).length) problems.push(`${what} with a ${which} token gave away ${leaks(r).join(', ')}`);
+    if (what.startsWith('POST') && /fileStoreId/i.test(r.text)) problems.push(`${what} with a ${which} token stored a file — ${show(r)}`);
+  }
+  return problems;
+}
 
 /** Every negative test starts with this: no control, no meaningful rejection. */
 function needControl(): void {
@@ -215,7 +242,7 @@ Steps:
   test('a file link pasted into a signed-out browser is refused @SEC/001', {
     annotation: {
       type: 'description',
-      description: `SEC/001: the file link opened in a browser with no session (pasted, or from an SMS) must not show the file.
+      description: `SEC/001: the file link pasted into a browser with no session must not show the file.
 
 Steps:
 1. Positive control (beforeAll): a valid token fetches the file.
@@ -238,25 +265,30 @@ Steps:
     }
   });
 
-  test('malformed, tampered and logout-revoked tokens are refused @SEC/002', {
+  test('malformed, tampered and logout-revoked tokens are refused on fetch, file URL, tag and upload @SEC/002', {
     annotation: {
       type: 'description',
-      description: `SEC/002: bad tokens are rejected — malformed, tampered, and revoked by logout. An expired (8-hour) token cannot be produced within a run; revocation exercises the same server-side "token no longer valid" path.
+      description: `SEC/002: bad tokens are rejected on every FileStore call — fetch one file (/files/id), file URLs (/files/url), files by tag (/files/tag) and upload (POST /files). A token ended by logout stands in for an expired (8-hour) one: logout expires the token on the server, the same state the time limit leads to.
 
 Steps:
-1. Positive control (beforeAll): the admin's valid token fetches the file.
-2. Fetch with a malformed token and with the admin token altered in its last characters; assert 401/403 and no content.
+1. Positive control (beforeAll): the admin's valid token uploads and fetches the file. /files/tag with the valid token must answer too; if it does not, /files/tag is left out and that is recorded.
+2. With a malformed token and with the admin token altered in its last characters, call all four; assert each is refused with 401/403, gives no file or URL, and the upload stores nothing.
 3. Provision a throwaway citizen and sign them in in a browser tab (API sign-in); with the tab's token upload a file and fetch it back (its own positive control).
-4. Log that citizen out through the logout API (/user/_logout, the call the app makes; logout is only the way to get a revoked token here — the Logout button is checked by the session checks); confirm egov-user no longer accepts the token.
-5. Fetch the citizen's file with the revoked token; assert 401/403 and no content.`,
+4. Log that citizen out through the logout API (/user/_logout, the call the app makes); confirm egov-user no longer accepts the token.
+5. Call all four with the revoked token; assert the same.`,
     },
     tag: TAGS,
   }, async ({ browser }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(150_000);
     needControl();
-    expectRejected(await call(idUrl(fileStoreId), { headers: headersFor(style, 'not-a-real-token') }), 'malformed token');
+    const tagControl = await call(tagUrl(), { headers: headersFor(style, adminToken) });
+    const skipTag = !(tagControl.status >= 200 && tagControl.status < 300);
+    if (skipTag) test.info().annotations.push({ type: 'finding', description: `/files/tag did not answer the valid token (${show(tagControl)}), so it was left out of the bad-token checks` });
     const tampered = adminToken.slice(0, -4) + (adminToken.slice(-4) === 'aaaa' ? 'bbbb' : 'aaaa');
-    expectRejected(await call(idUrl(fileStoreId), { headers: headersFor(style, tampered) }), 'tampered token');
+    const problems = [
+      ...(await badTokenProblems('not-a-real-token', TENANT, fileStoreId, 'malformed', skipTag)),
+      ...(await badTokenProblems(tampered, TENANT, fileStoreId, 'tampered', skipTag)),
+    ];
 
     const who = await provisionFreshCitizen();
     const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
@@ -278,8 +310,13 @@ Steps:
     await ctx.close();
     await logoutViaApi(token, ROOT_TENANT);
     const after = await tokenStatus(token);
-    test.skip(after === 200, `the logout API accepted the citizen's token but egov-user still accepts it on ${ROOT_TENANT}; the revoked-token check cannot run`);
-    expectRejected(await call(idUrl(citizenFile, ROOT_TENANT), { headers: headersFor(style, token) }), 'token revoked by logout');
+    if (after === 200) {
+      // Report the malformed / tampered results first, then skip only the revoked half.
+      expect(problems, 'FileStore calls that a malformed or tampered token got through').toEqual([]);
+      test.skip(true, `the logout API accepted the citizen's token but egov-user still accepts it on ${ROOT_TENANT} (the logout checks report that); the revoked-token checks cannot run`);
+    }
+    problems.push(...(await badTokenProblems(token, ROOT_TENANT, citizenFile, 'logout-revoked', skipTag)));
+    expect(problems, 'FileStore calls that a bad token got through').toEqual([]);
   });
 
   test('no FileStore endpoint lists files without a token @SEC/003', {
@@ -467,5 +504,68 @@ Steps:
       expect(secondsLeft, 'the pre-signed URL must not already be expired').toBeGreaterThan(0);
       expect(secondsLeft, 'the pre-signed URL must be valid for at most 1 hour').toBeLessThanOrEqual(3660);
     }
+  });
+
+  test('a file URL with its signature removed does not open @SEC/004', {
+    annotation: {
+      type: 'description',
+      description: `SEC/004 (signed link tampering): the URL /files/url hands out opens only with its signature; with the signature taken out it is just a path into storage and must be refused.
+
+Steps:
+1. Positive control: the pre-signed URL a signed-in user got from /files/url opens with no token (200 and the file bytes).
+2. Remove its signature parameter (X-Amz-Signature, or Signature) and keep everything else.
+3. GET it with no token; assert 403 and no file bytes.`,
+    },
+    tag: TAGS,
+  }, async () => {
+    needControl();
+    expect(signedUrl, `a signed-in /files/url call on ${TENANT} returned no URL`).toMatch(/^https?:\/\//);
+    const control = await call(signedUrl);
+    expect(control.status === 200 && isPng(control.bytes), `the pre-signed URL must open as handed out (positive control) — got HTTP ${control.status} [${control.contentType}]`).toBe(true);
+    const u = new URL(signedUrl);
+    const signatureParam = ['X-Amz-Signature', 'Signature'].find((p) => u.searchParams.has(p));
+    test.skip(!signatureParam, `the URL /files/url returned on ${TENANT} carries no signature parameter (X-Amz-Signature or Signature) to remove`);
+    u.searchParams.delete(signatureParam!);
+    const r = await call(u.toString());
+    expect(r.status, `the URL without ${signatureParam} must be refused — got HTTP ${r.status} [${r.contentType}] ${r.text.replace(/\s+/g, ' ').slice(0, 160)}`).toBe(403);
+    expect(isPng(r.bytes), `the URL without ${signatureParam} must not return the file`).toBe(false);
+  });
+
+  test('a burst of uploads from one address is cut off with 429, and uploads work again shortly after @SEC/056', {
+    annotation: {
+      type: 'description',
+      description: `SEC/056: uploads are rate-limited per client address — beyond the limit (30 a minute after a burst of 20 on the test environment) the upload is refused with 429 and stores nothing; uploads work again once the rate drops. Run from one address: anyone else uploading from the same address may be refused for a few seconds.
+
+Steps:
+1. Positive control (beforeAll): a signed-in upload succeeds.
+2. Send 60 small uploads at once with a valid token; record how many were accepted and how many refused.
+3. Assert some were accepted, some were refused with 429, no other status came back, and no 429 reply carries a fileStoreId.
+4. Then upload once every 5 s; assert one is accepted again within 90 s.`,
+    },
+    tag: TAGS,
+  }, async () => {
+    test.setTimeout(240_000);
+    needControl();
+    const BURST = 60;
+    const upload = (name: string) => call(FS, { method: 'POST', headers: headersFor(style, adminToken), body: uploadForm(TENANT, name) });
+    const replies = await Promise.all(Array.from({ length: BURST }, (_, i) => upload(`sec-audit-burst-${i}.png`)));
+    const accepted = replies.filter((r) => r.status >= 200 && r.status < 300);
+    const limited = replies.filter((r) => r.status === 429);
+    const other = replies.filter((r) => !(r.status >= 200 && r.status < 300) && r.status !== 429);
+    test.info().annotations.push({
+      type: 'finding',
+      description: `${BURST} uploads at once: ${accepted.length} accepted, ${limited.length} refused with 429${other.length ? `, ${other.length} other (${[...new Set(other.map((r) => r.status))].join(', ')})` : ''}`,
+    });
+    expect(accepted.length, 'some uploads in the burst must be accepted (positive control)').toBeGreaterThan(0);
+    expect(limited.length, `uploads beyond the limit must be refused with 429 — ${accepted.length} of ${BURST} were accepted`).toBeGreaterThan(0);
+    expect(other.map(show), 'replies other than success or 429').toEqual([]);
+    expect(limited.filter((r) => /fileStoreId/i.test(r.text)).map(show), 'a 429 reply must store nothing').toEqual([]);
+    await expect
+      .poll(async () => (await upload('sec-audit-after-burst.png')).status, {
+        message: 'an upload must be accepted again once the rate drops',
+        timeout: 90_000,
+        intervals: [5_000],
+      })
+      .toBeLessThan(300);
   });
 });

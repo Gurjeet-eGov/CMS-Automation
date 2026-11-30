@@ -9,7 +9,7 @@
  * same user stays signed in while active in any one tab of a browser; each
  * browser has its own counter, and two different users in one browser time out
  * independently.
- * Manual cases SEC/045–SEC/049 and SEC/051. Same checks as
+ * Manual cases SEC/045–SEC/049, SEC/051 and SEC/058. Same checks as
  * employee/session-idle-timeout.spec.ts.
  *
  * How: the BROWSER clock is faked (context.clock), so the limit runs in
@@ -154,10 +154,10 @@ Steps:
     await perBrowserCounters(portal, browser, u.a, cfg);
   });
 
-  test('two different users in two windows of one browser time out independently @SEC/049', {
+  test('two different users in two windows of one browser time out independently @SEC/058', {
     annotation: {
       type: 'description',
-      description: `SEC/049 (two different users, one browser): each window has its own idle timer — the idle one gets the pop-up and is signed out at the limit, "Stay signed in" for one must not touch the other's pop-up, and activity by one must not keep the other signed in.
+      description: `SEC/058: two different configurator users in two windows of the same browser — each window has its own idle timer — the idle one gets the pop-up and is signed out at the limit, "Stay signed in" for one must not touch the other's pop-up, and activity by one must not keep the other signed in.
 
 Steps:
 1. One browser with a fake clock: configurator user A in window 1, user B in window 2 (both through the sign-in form); both start idle at the same moment.
