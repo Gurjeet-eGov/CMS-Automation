@@ -21,7 +21,7 @@
  *     which restarts the app's idle count from zero right there.
  */
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import { SESSION_IDLE_LIMIT_SECONDS, SESSION_IDLE_WARNING_SECONDS, ADMIN_USER, CITY_ADMIN_USER, CITY_ADMIN_PASS } from './env';
+import { BASE_URL, ADMIN_USER, CITY_ADMIN_USER, CITY_ADMIN_PASS } from './env';
 import { provisionFreshCitizen } from './citizen-provision';
 import { resolveCredential, serviceCodesFor } from './personas';
 import {
@@ -31,6 +31,7 @@ import {
   reloadAndSettle,
   tokenStatus,
   type Credential,
+  type IdleDismissal,
   type IdlePopup,
   type Portal,
   type PortalName,
@@ -41,7 +42,7 @@ const MARGIN_MS = 10_000;
 /** How far past a due time a "now" check jumps — the apps check idleness on a few-second tick. */
 const PAST_DUE_MS = 6_000;
 /**
- * The pop-up is due SESSION_IDLE_WARNING_SECONDS (60 s) before the limit but can
+ * The pop-up is due one warning period (60 s by default) before the limit but can
  * come a few seconds late, so "it must be showing" is checked at limit − 30 s,
  * by when it must certainly be up. "Not yet" stays at MARGIN_MS before the warning.
  */
@@ -150,12 +151,79 @@ export async function workflowEmployee(): Promise<Credential | { skip: string }>
   return { user: CITY_ADMIN_USER, pass: CITY_ADMIN_PASS };
 }
 
-/** Idle limit and warning time, or a skip reason. Limit: SESSION_IDLE_LIMIT_SECONDS, else 15 min; warning always 60 s before. */
-export function idleConfig(): { limitMs: number; warnAtMs: number } | { skip: string } {
-  if (!(SESSION_IDLE_LIMIT_SECONDS > SESSION_IDLE_WARNING_SECONDS + 30)) {
-    return { skip: `SESSION_IDLE_LIMIT_SECONDS (${SESSION_IDLE_LIMIT_SECONDS}) must be well above the ${SESSION_IDLE_WARNING_SECONDS} s warning` };
+// ── idle settings ─────────────────────────────────────────────────────────────
+
+/** The product defaults when the deployment does not set them: a 15-minute limit, the pop-up 60 s before it. */
+const DEFAULT_IDLE_LIMIT_MIN = 15;
+const DEFAULT_IDLE_WARNING_SEC = 60;
+
+type ServedIdle = { limit: unknown; warning: unknown } | { notServed: string };
+const servedIdle = new Map<'CITIZEN' | 'EMPLOYEE', Promise<ServedIdle>>();
+
+/**
+ * The idle settings the deployment serves to its UIs, from globalConfigs.js,
+ * read the way the apps read them: the script runs in a blank page and
+ * globalConfigs.getConfig(key) answers. (A deployment can set them in an
+ * override block that wraps getConfig rather than as `var x = …`, so the file
+ * is not parsed.) A 404 means the deployment serves no globalConfigs at all, as
+ * probes.ts allows; any other failure throws.
+ */
+async function readServedIdle(browser: Browser, who: 'CITIZEN' | 'EMPLOYEE'): Promise<ServedIdle> {
+  const url = `${BASE_URL}/digit-ui/globalConfigs.js`;
+  const ctx = await browser.newContext();
+  try {
+    const res = await ctx.request.get(url, { timeout: 30_000 });
+    if (res.status() === 404) return { notServed: `${url} is not served (404)` };
+    if (!res.ok()) throw new Error(`${url}: HTTP ${res.status()}`);
+    const page = await ctx.newPage();
+    await page.addScriptTag({ content: await res.text() });
+    return await page.evaluate(([limitKey, warningKey]) => {
+      const g = (window as any).globalConfigs;
+      const get = (k: string) => (typeof g?.getConfig === 'function' ? g.getConfig(k) : undefined);
+      return { limit: get(limitKey), warning: get(warningKey) };
+    }, [`${who}_IDLE_TIMEOUT_MINUTES`, `${who}_IDLE_WARNING_SECONDS`]);
+  } finally {
+    await ctx.close();
   }
-  return { limitMs: SESSION_IDLE_LIMIT_SECONDS * 1000, warnAtMs: (SESSION_IDLE_LIMIT_SECONDS - SESSION_IDLE_WARNING_SECONDS) * 1000 };
+}
+
+/**
+ * Idle limit and warning time for a portal, as the deployment serves them in
+ * globalConfigs.js, or a skip reason naming the served values. Citizen UI:
+ * CITIZEN_IDLE_TIMEOUT_MINUTES / CITIZEN_IDLE_WARNING_SECONDS; employee UI and
+ * configurator: EMPLOYEE_IDLE_*. A key that is not set means the product default
+ * (15 min, 60 s). The values and where they came from are noted on the result.
+ */
+export async function idleConfig(name: PortalName, browser: Browser): Promise<{ limitMs: number; warnAtMs: number } | { skip: string }> {
+  const who = name === 'citizen' ? 'CITIZEN' : 'EMPLOYEE';
+  let pending = servedIdle.get(who);
+  if (!pending) {
+    pending = readServedIdle(browser, who);
+    servedIdle.set(who, pending);
+    pending.catch(() => servedIdle.delete(who));
+  }
+  const served = await pending;
+  const limitKey = `${who}_IDLE_TIMEOUT_MINUTES`;
+  const warningKey = `${who}_IDLE_WARNING_SECONDS`;
+  const read = (v: unknown, key: string, fallback: number): { value: number; from: string } | { bad: string } => {
+    if ('notServed' in served || v === undefined || v === null || v === '') return { value: fallback, from: `${key} not set, product default ${fallback}` };
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? { value: n, from: `${key}=${n} served` } : { bad: `${key} is served as ${JSON.stringify(v)}, not a positive number` };
+  };
+  const limit = read('notServed' in served ? undefined : served.limit, limitKey, DEFAULT_IDLE_LIMIT_MIN);
+  const warning = read('notServed' in served ? undefined : served.warning, warningKey, DEFAULT_IDLE_WARNING_SEC);
+  if ('bad' in limit) return { skip: `${name}: ${limit.bad} in globalConfigs.js` };
+  if ('bad' in warning) return { skip: `${name}: ${warning.bad} in globalConfigs.js` };
+  const limitSec = limit.value * 60;
+  const warningSec = warning.value;
+  note(`${name}: idle settings from globalConfigs.js — ${'notServed' in served ? `${served.notServed}; ` : ''}${limit.from}, ${warning.from}: limit ${limitSec} s, pop-up ${warningSec} s before it`);
+  if (!(limitSec > warningSec + 30)) {
+    return { skip: `${name}: the idle limit this deployment serves (${limit.from}: ${limitSec} s) must be well above its ${warningSec} s warning (${warning.from})` };
+  }
+  if (!(warningSec * 1000 > POPUP_SURE_BEFORE_LIMIT_MS + 5_000)) {
+    return { skip: `${name}: the ${warningSec} s warning this deployment serves (${warning.from}) is too short for the "showing by ${POPUP_SURE_BEFORE_LIMIT_MS / 1000} s before the limit" check` };
+  }
+  return { limitMs: limitSec * 1000, warnAtMs: (limitSec - warningSec) * 1000 };
 }
 
 /** A new tab of `ctx`, freshly signed in as `cred` (API by default), with the positive control. */
@@ -467,10 +535,29 @@ async function extraLoginLines(browser: Browser, page: Page): Promise<string[]> 
   }
 }
 
+const DISMISSAL_LABEL: Record<IdleDismissal, string> = { x: 'its ×', escape: 'the Escape key', outside: 'a click outside it' };
+
+/** Close the pop-up with its ×, the Escape key, or a click on the page well away from it. */
+async function dismissPopup(portal: Portal, page: Page, how: IdleDismissal): Promise<void> {
+  const p = popup(portal, page);
+  if (how === 'x') {
+    if (!p.close) throw new Error(`${portal.name}: no close (×) control is defined for its pop-up (ui-sign-in.ts idlePopup)`);
+    await expect(p.close, `${portal.name}: the pop-up must have a close (×) control`).toBeVisible({ timeout: 5_000 });
+    await p.close.click();
+  } else if (how === 'escape') {
+    await page.keyboard.press('Escape');
+  } else {
+    const vp = page.viewportSize() ?? { width: 1280, height: 720 };
+    await page.mouse.click(vp.width - 15, Math.round(vp.height / 2));
+  }
+}
+
 /**
  * SEC/021 · 033 — the pop-up is not there before limit − warning and is showing
- * by limit − 30 s; Stay signed in resets the timer; Sign out now signs out with
- * no inactivity message.
+ * by limit − 30 s; each way the portal's pop-up closes (×, Escape, a click
+ * outside: Portal.idleDismissals) keeps the user signed in and restarts the
+ * timer, so it comes back after the next idle period; Stay signed in resets the
+ * timer; Sign out now signs out with no inactivity message.
  */
 export async function popupThenStayThenSignOut(portal: Portal, browser: Browser, a: Credential, cfg: { limitMs: number; warnAtMs: number }): Promise<void> {
   const sure = `${POPUP_SURE_BEFORE_LIMIT_MS / 1000} s before the limit`;
@@ -484,6 +571,17 @@ export async function popupThenStayThenSignOut(portal: Portal, browser: Browser,
     await tick(portal, ctx, toPopupSure(cfg));
     await expect(popup(portal, page).stay, `${portal.name}: the pop-up must be showing by ${sure}`).toBeVisible({ timeout: 10_000 });
     await expect(popup(portal, page).signOut).toBeVisible();
+
+    for (const how of portal.idleDismissals ?? []) {
+      const by = DISMISSAL_LABEL[how];
+      await dismissPopup(portal, page, how);
+      await expect(popup(portal, page).stay, `${portal.name}: ${by} must close the pop-up`).toBeHidden({ timeout: 10_000 });
+      expect(await isSignedIn(portal, page, 5_000), `${portal.name}: still signed in after closing the pop-up with ${by}`).toBe(true);
+      await tick(portal, ctx, cfg.warnAtMs - MARGIN_MS);
+      expect(await popupVisible(portal, page), `${portal.name}: after ${by} the timer restarts — no pop-up before a full limit − warning`).toBe(false);
+      await tick(portal, ctx, toPopupSure(cfg));
+      await expect(popup(portal, page).stay, `${portal.name}: the pop-up must come back by ${sure} after closing it with ${by}`).toBeVisible({ timeout: 10_000 });
+    }
 
     await popup(portal, page).stay.click();
     await expect(popup(portal, page).stay, `${portal.name}: "Stay signed in" must close the pop-up`).toBeHidden({ timeout: 10_000 });
@@ -501,6 +599,52 @@ export async function popupThenStayThenSignOut(portal: Portal, browser: Browser,
   }
 }
 
+/** How far past its due time the on-time check looks for the pop-up. */
+const ON_TIME_MS = 5_000;
+/** Idle periods the on-time check measures: an idle check on a slow tick is late by a varying amount, so one period could hit it on time by chance. */
+const ON_TIME_PERIODS = 3;
+
+/** The pop-up's countdown in seconds: its m:ss text, matched by digits, not wording. */
+async function countdownSeconds(portal: Portal, page: Page): Promise<number> {
+  const text = (await popup(portal, page).root.innerText().catch(() => '')) || '';
+  const m = text.match(/\b(\d{1,2}):(\d{2})\b/);
+  if (!m) throw new Error(`${portal.name}: the pop-up shows no m:ss countdown`);
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+/**
+ * SEC/021 · 033 (on time) — in each of three idle periods the pop-up is showing
+ * 5 s after it is due (limit − warning), with its countdown near the full
+ * warning (at least warning − 6 s, at most the warning). The pop-up test above
+ * allows up to 30 s and does not read the countdown; this one catches a pop-up
+ * that comes a check-interval late. Not for the configurator: its tab gets a
+ * focus event after every clock jump (Portal.afterClockJump), which runs its
+ * idle check at once, so a late pop-up could not show there.
+ */
+export async function popupComesOnTime(portal: Portal, browser: Browser, a: Credential, cfg: { limitMs: number; warnAtMs: number }): Promise<void> {
+  const warningSec = (cfg.limitMs - cfg.warnAtMs) / 1000;
+  const ctx = await clockedContext(browser);
+  try {
+    const page = await idleTab(portal, ctx, a);
+    await userActivity(page);
+    for (let period = 1; period <= ON_TIME_PERIODS; period += 1) {
+      await tick(portal, ctx, cfg.warnAtMs - MARGIN_MS);
+      expect(await isSignedIn(portal, page, 5_000), `${portal.name}: still signed in ${MARGIN_MS / 1000} s before the pop-up is due (positive control, period ${period})`).toBe(true);
+      expect(await popupVisible(portal, page), `${portal.name}: no pop-up before it is due (period ${period})`).toBe(false);
+      await tick(portal, ctx, MARGIN_MS + ON_TIME_MS);
+      await expect(popup(portal, page).stay, `${portal.name}: the pop-up must be showing ${ON_TIME_MS / 1000} s after it is due (period ${period})`).toBeVisible({ timeout: 2_000 });
+      const left = await countdownSeconds(portal, page);
+      note(`${portal.name}: period ${period}: countdown ${left} s, ${ON_TIME_MS / 1000} s after the pop-up was due (warning ${warningSec} s)`);
+      expect(left, `${portal.name}: the countdown must read at least ${warningSec - ON_TIME_MS / 1000 - 1} s ${ON_TIME_MS / 1000} s after the pop-up was due (period ${period})`).toBeGreaterThanOrEqual(warningSec - ON_TIME_MS / 1000 - 1);
+      expect(left, `${portal.name}: the countdown cannot exceed the ${warningSec} s warning (period ${period})`).toBeLessThanOrEqual(warningSec);
+      await popup(portal, page).stay.click();
+      await expect(popup(portal, page).stay, `${portal.name}: "Stay signed in" must close the pop-up (period ${period})`).toBeHidden({ timeout: 10_000 });
+    }
+  } finally {
+    await ctx.close();
+  }
+}
+
 /**
  * SEC/022 · 034 (+ 027 · 039: the CONFIGURED limit) — pop-up ignored: signed out
  * at the limit with the inactivity message; the old token is refused; signing in
@@ -511,7 +655,7 @@ export async function ignoredPopupSignsOutAtLimit(portal: Portal, browser: Brows
   const ctx = await clockedContext(browser);
   try {
     const page = await idleTab(portal, ctx, a);
-    note(`${portal.name}: idle limit under test ${cfg.limitMs / 1000} s (${process.env.SESSION_IDLE_LIMIT_SECONDS ? 'SESSION_IDLE_LIMIT_SECONDS' : 'product default'}); pop-up at ${cfg.warnAtMs / 1000} s`);
+    note(`${portal.name}: idle limit under test ${cfg.limitMs / 1000} s (as served in globalConfigs.js, or the product default); pop-up at ${cfg.warnAtMs / 1000} s`);
     const token = await portal.readToken(page);
     expect(await tokenStatus(token), `${portal.name}: token live before going idle (positive control)`).toBe(200);
     await idleFor(portal, ctx, page, cfg.limitMs - MARGIN_MS);

@@ -124,16 +124,6 @@ export const COMPLAINT_ID_PATTERN = new RegExp(process.env.COMPLAINT_ID_PATTERN 
 export const RUN_SESSION_CHECKS = process.env.RUN_SESSION_CHECKS === '1';
 
 /**
- * Inactivity limit, in seconds (session checks, @2.12_session_checks). The
- * product default is 15 minutes, which is what production runs; a test
- * environment with a shorter limit sets SESSION_IDLE_LIMIT_SECONDS in its
- * config.env (e.g. 180).
- */
-export const SESSION_IDLE_LIMIT_SECONDS = Number(process.env.SESSION_IDLE_LIMIT_SECONDS || 900);
-/** The "Stay signed in / Log out" pop-up always appears this long before the limit. Not configurable. */
-export const SESSION_IDLE_WARNING_SECONDS = 60;
-
-/**
  * The complaint type + boundary leaf every seeded complaint is filed against.
  * The profile does not just echo a config value here: pgr.seedServiceCode is the
  * one service whose department a real employee on this deployment actually holds

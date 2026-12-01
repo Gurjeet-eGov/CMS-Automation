@@ -10,18 +10,17 @@
  * Manual cases SEC/033–SEC/037, SEC/039 and SEC/055.
  *
  * How: the BROWSER clock is faked (context.clock), so the limit runs in
- * seconds; the server-side "token expired" checks use the real API. The limit
- * is 15 minutes unless the environment's config.env sets
- * SESSION_IDLE_LIMIT_SECONDS (the test environment uses 180); the pop-up always
- * comes 60 s before it. SEC/039 ("the limit comes from configuration") is these
- * same tests run without that setting. The pop-up is found by its structure
+ * seconds; the server-side "token expired" checks use the real API. The limit and
+ * warning are those served in globalConfigs.js (CITIZEN_IDLE_TIMEOUT_MINUTES /
+ * _WARNING_SECONDS; unset: 15 min, 60 s), so SEC/039 ("the limit comes from
+ * configuration") checks the served value. The pop-up is found by its structure
  * (utils/ui-sign-in.ts idlePopup), not its wording; the inactivity message is
  * found as the text the sign-in page shows that a freshly opened copy does not.
  *
  * Not automated: SEC/038 (phone lock / background tab) — a fake clock cannot model a throttled or
  * suspended tab. Users: fresh throwaway citizens (registered through the API, signed in through the OTP form — OTP from the SMS sink or FIXED_OTP).
  */
-import { test } from '../utils/session-test';
+import { test, type Browser } from '../utils/session-test';
 import {
   PORTALS,
   activeInAnyTabKeepsSession,
@@ -30,6 +29,7 @@ import {
   halfFilledFormNotKept,
   idleConfig,
   ignoredPopupSignsOutAtLimit,
+  popupComesOnTime,
   popupThenStayThenSignOut,
   userEventsResetTimer,
   usersFor,
@@ -39,8 +39,8 @@ const portal = PORTALS.citizen;
 const TAGS = ['@2.12_session_checks', '@area:auth', '@kind:regression', '@layer:ui', '@persona:citizen'];
 
 /** The idle settings and users for one test, or a skip reason naming what is missing. */
-async function setup() {
-  const cfg = idleConfig();
+async function setup(browser: Browser) {
+  const cfg = await idleConfig('citizen', browser);
   test.skip('skip' in cfg, 'skip' in cfg ? cfg.skip : '');
   const u = await usersFor('citizen');
   test.skip('skip' in u, 'skip' in u ? u.skip : '');
@@ -59,20 +59,20 @@ Steps:
 1. Install a fake browser clock; sign citizen A in through the API.
 2. Advance to 10 s before limit − warning (limit − 70 s); assert still signed in and no pop-up.
 3. Advance to 30 s before the limit (the pop-up is due 60 s before but can be a few seconds late); assert the pop-up shows both buttons.
-4. Click "Stay signed in"; assert the pop-up closes and does not return within another limit − warning.
+4. Close the pop-up each way it offers (its ×, the Escape key, a click outside it), each time asserting the user stays signed in and the pop-up does not return within another limit − warning but is back by 30 s before the restarted limit; then click "Stay signed in"; assert the pop-up closes and does not return within another limit − warning.
 5. Advance to 30 s before the restarted limit; assert it is back; click "Sign out now"; assert the sign-in page shows no inactivity message and the token is refused by the server.`,
     },
     tag: TAGS,
   }, async ({ browser }) => {
-    test.setTimeout(240_000);
-    const { cfg, u } = await setup();
+    test.setTimeout(360_000);
+    const { cfg, u } = await setup(browser);
     await popupThenStayThenSignOut(portal, browser, u.a, cfg);
   });
 
   test('an ignored pop-up signs the user out at the limit, with the inactivity message, and expires the token @SEC/034 @SEC/039', {
     annotation: {
       type: 'description',
-      description: `SEC/034: automatic sign-out at the limit. Also SEC/039: the sign-out happens at the CONFIGURED limit (SESSION_IDLE_LIMIT_SECONDS, else the 15-minute default); the limit used is recorded on the result.
+      description: `SEC/034: automatic sign-out at the limit. Also SEC/039: the sign-out happens at the CONFIGURED limit (as served in globalConfigs.js, else the 15-minute default); the limit used is recorded on the result.
 
 Steps:
 1. Install a fake browser clock; sign citizen A in; assert the token is live (positive control).
@@ -84,7 +84,7 @@ Steps:
     tag: TAGS,
   }, async ({ browser }) => {
     test.setTimeout(240_000);
-    const { cfg, u } = await setup();
+    const { cfg, u } = await setup(browser);
     await ignoredPopupSignsOutAtLimit(portal, browser, u.a, cfg);
   });
 
@@ -101,7 +101,7 @@ Steps:
     tag: TAGS,
   }, async ({ browser }) => {
     test.setTimeout(240_000);
-    const { cfg, u } = await setup();
+    const { cfg, u } = await setup(browser);
     await halfFilledFormNotKept(portal, browser, u.a, cfg);
   });
 
@@ -119,7 +119,7 @@ Steps:
     tag: TAGS,
   }, async ({ browser }) => {
     test.setTimeout(240_000);
-    const { cfg, u } = await setup();
+    const { cfg, u } = await setup(browser);
     await userEventsResetTimer(portal, browser, u.a, cfg);
   });
 
@@ -137,7 +137,7 @@ Steps:
     tag: TAGS,
   }, async ({ browser }) => {
     test.setTimeout(300_000);
-    const { cfg, u } = await setup();
+    const { cfg, u } = await setup(browser);
     await activeInAnyTabKeepsSession(portal, browser, u.a, cfg);
   });
 
@@ -155,7 +155,7 @@ Steps:
     tag: TAGS,
   }, async ({ browser }) => {
     test.setTimeout(300_000);
-    const { cfg, u } = await setup();
+    const { cfg, u } = await setup(browser);
     await perBrowserCounters(portal, browser, u.a, cfg);
   });
 
@@ -174,7 +174,25 @@ Steps:
     tag: TAGS,
   }, async ({ browser }) => {
     test.setTimeout(300_000);
-    const { cfg, u } = await setup();
+    const { cfg, u } = await setup(browser);
     await differentUsersTimeOutIndependently(portal, browser, u.a, u.b, cfg);
+  });
+
+  test('the pop-up comes on time: showing 5 s after it is due, with its countdown near the full warning, in three idle periods in a row @SEC/033', {
+    annotation: {
+      type: 'description',
+      description: `SEC/033 (on time): the pop-up appears one warning period before the limit, not a check-interval later.
+
+Steps:
+1. Install a fake browser clock; sign citizen A in through the API.
+2. Advance to 10 s before limit − warning; assert still signed in and no pop-up.
+3. Advance 15 s, to 5 s after the pop-up is due; assert it is showing and its countdown reads at least warning − 6 s (0:54 for a 60 s warning) and at most the warning.
+4. Click "Stay signed in"; repeat steps 2–3 for two more idle periods.`,
+    },
+    tag: TAGS,
+  }, async ({ browser }) => {
+    test.setTimeout(240_000);
+    const { cfg, u } = await setup(browser);
+    await popupComesOnTime(portal, browser, u.a, cfg);
   });
 });

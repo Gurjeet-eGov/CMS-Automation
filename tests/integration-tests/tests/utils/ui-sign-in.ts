@@ -40,7 +40,12 @@ export interface IdlePopup {
   root: Locator;
   stay: Locator;
   signOut: Locator;
+  /** The pop-up's close (×) control, where it has one. */
+  close?: Locator;
 }
+
+/** A way to close the inactivity pop-up other than its two buttons: its ×, the Escape key, a click outside it. */
+export type IdleDismissal = 'x' | 'escape' | 'outside';
 
 export interface Portal {
   name: PortalName;
@@ -80,6 +85,13 @@ export interface Portal {
    * starts the timer after the page has loaded, as for a person.
    */
   idleSignIn?: 'api' | 'form';
+  /**
+   * The ways this portal's inactivity pop-up closes besides its two buttons.
+   * Declared, not detected, so a missing × fails instead of being skipped; each
+   * close must keep the user signed in and restart the timer (a click or a key
+   * press is a user event).
+   */
+  idleDismissals?: IdleDismissal[];
   /**
    * Run on each tab after every faked-clock jump in the idle checks. The
    * configurator checks idleness on a 15 s timer and whenever its window gets
@@ -149,10 +161,16 @@ async function waitLoginGate(portal: Portal, page: Page, timeout = SIGNAL_TIMEOU
  *
  * The citizen UI prefixes the ids with the page (pgr-home-stay-signed-in), so
  * they are matched by suffix, inside the pop-up's own class. No text is matched.
+ * The × is the pop-up's .digit-popup-close control.
  */
 function digitIdlePopup(page: Page): IdlePopup {
   const root = page.locator('.digit-idle-warning-popup');
-  return { root, stay: root.locator('button[id$="stay-signed-in"]'), signOut: root.locator('button[id$="sign-out-now"]') };
+  return {
+    root,
+    stay: root.locator('button[id$="stay-signed-in"]'),
+    signOut: root.locator('button[id$="sign-out-now"]'),
+    close: root.locator('.digit-popup-close'),
+  };
 }
 
 // ── Employee digit-ui ─────────────────────────────────────────────────────────
@@ -229,6 +247,7 @@ const employee: Portal = {
   },
 
   idlePopup: digitIdlePopup,
+  idleDismissals: ['x', 'escape', 'outside'],
 };
 
 // ── Citizen digit-ui ──────────────────────────────────────────────────────────
@@ -273,6 +292,7 @@ const citizen: Portal = {
   },
 
   idlePopup: digitIdlePopup,
+  idleDismissals: ['x', 'escape', 'outside'],
 };
 
 // ── Configurator ──────────────────────────────────────────────────────────────
@@ -326,8 +346,15 @@ const configurator: Portal = {
    */
   idlePopup(page) {
     const root = page.locator('[role="alertdialog"]:has([data-testid="idle-countdown"])');
-    return { root, stay: root.locator('button[class*="bg-primary"]'), signOut: root.locator('button[class*="border-input"]') };
+    return {
+      root,
+      stay: root.locator('button[class*="bg-primary"]'),
+      signOut: root.locator('button[class*="border-input"]'),
+    };
   },
+
+  // Escape only: this dialog has no ×, and a click outside it does not close it.
+  idleDismissals: ['escape'],
 
   idleSignIn: 'form',
 
