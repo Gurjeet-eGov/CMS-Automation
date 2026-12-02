@@ -1,0 +1,834 @@
+{
+  "perTest": {
+    "tests/admin/boundaries-ui.spec.ts:150:search returns both PW-prefixed boundaries created through onboarding": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 22453 }
+    ],
+    "tests/admin/boundary-create.spec.ts:92:creates a root and child with hierarchy-derived relationship fields": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 8715 }
+    ],
+    "tests/admin/boundary-hierarchies.spec.ts:120:1. list renders with hierarchy type + levels columns": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 4924 }
+    ],
+    "tests/admin/boundary-hierarchies.spec.ts:150:2. UI create happy path — chain of 2 levels shows up in list + API": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 7913 }
+    ],
+    "tests/admin/boundary-hierarchies.spec.ts:215:3. show page renders levels in chain order": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 6462 }
+    ],
+    "tests/admin/boundary-hierarchies.spec.ts:253:4. duplicate hierarchyType is rejected with DUPLICATE_RECORD": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 1414 }
+    ],
+    "tests/admin/boundary-hierarchies.spec.ts:287:5. validation — empty hierarchyType blocks client-side submit": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 4628 }
+    ],
+    "tests/admin/boundary-hierarchies.spec.ts:316:6. API response shape — BoundaryHierarchy comes back as an array": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 714 }
+    ],
+    "tests/admin/complaint-form-validators-2026-05-31.spec.ts:67:users + edit + create + validators bidirectional": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 34424 }
+    ],
+    "tests/admin/complaint-types.spec.ts:125:1. list renders with Service Code / Name / Department / SLA / Status columns": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 7153 }
+    ],
+    "tests/admin/complaint-types.spec.ts:164:2. create → edit → deactivate round-trip; visible at city tenant": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 13465 }
+    ],
+    "tests/admin/complaint-types.spec.ts:261:4. department reference filter narrows the list": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 19811 }
+    ],
+    "tests/admin/complaint-types.spec.ts:372:5. tenant parity — api create at root is visible at city tenant": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 1424 }
+    ],
+    "tests/admin/complaints.spec.ts:1053:13. PENDINGFORASSIGNMENT filter returns the expected queue size": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 240 }
+    ],
+    "tests/admin/complaints.spec.ts:157:1. file complaint — citizen, locality, required landmark": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 19411 }
+    ],
+    "tests/admin/complaints.spec.ts:249:2. edit merges description + workflow ASSIGN in one round-trip": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 25168 }
+    ],
+    "tests/admin/complaints.spec.ts:342:3. workflow dropdown labels are human-readable, not UUIDs": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "timedOut", "durationMs": 120017 }
+    ],
+    "tests/admin/complaints.spec.ts:379:4. source select offers only Web/Mobile/WhatsApp": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "timedOut", "durationMs": 120019 }
+    ],
+    "tests/admin/complaints.spec.ts:413:5. list footer count matches /pgr-services/v2/request/_count": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 6902 }
+    ],
+    "tests/admin/complaints.spec.ts:451:6. status filter fires as an XHR query param": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 33691 }
+    ],
+    "tests/admin/complaints.spec.ts:515:6b. From-date filter fires as a fromDate XHR query param": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 33933 }
+    ],
+    "tests/admin/complaints.spec.ts:584:7. department filter narrows visible rows": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 33703 }
+    ],
+    "tests/admin/complaints.spec.ts:692:8. show page renders address extras and a working geo link": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 364 }
+    ],
+    "tests/admin/complaints.spec.ts:777:9. mobile-only citizen heuristic shows suffix on Show page": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 362 }
+    ],
+    "tests/admin/complaints.spec.ts:814:10. real pagination — offset-based _search fires with page 2 nav, not client-slice of first 100": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 360 }
+    ],
+    "tests/admin/complaints.spec.ts:879:11. department column renders the readable department name, not a raw code": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 7625 }
+    ],
+    "tests/admin/complaints.spec.ts:960:12. edit saves description + workflow in a single _update round-trip": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 24431 }
+    ],
+    "tests/admin/configurator-mdms-fixes-2026-04-29.spec.ts:131:ComplaintHierarchy schema declares keywords / order / parentCode (so ComplaintTypeCreate defaults are safe)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 553 }
+    ],
+    "tests/admin/configurator-mdms-fixes-2026-04-29.spec.ts:162:mdmsCreate REJECTS the same `_isActive` / `id` leak": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 555 }
+    ],
+    "tests/admin/configurator-mdms-fixes-2026-04-29.spec.ts:37:Department create with only schema-allowed fields SUCCEEDS": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 806 }
+    ],
+    "tests/admin/configurator-mdms-fixes-2026-04-29.spec.ts:69:Department update with leaked `_isActive` / `_uniqueIdentifier` / `id` is REJECTED by MDMS": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 1049 }
+    ],
+    "tests/admin/configurator-mdms-fixes-2026-04-29.spec.ts:9:Department create REJECTS the legacy `description` field": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 1513 }
+    ],
+    "tests/admin/departments.spec.ts:201:2. single create → edit → deactivate round-trip": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "timedOut", "durationMs": 120020 }
+    ],
+    "tests/admin/departments.spec.ts:292:3. bulk import — happy path creates 5 rows": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "timedOut", "durationMs": 120019 }
+    ],
+    "tests/admin/departments.spec.ts:364:4. bulk import — duplicate code rejected client-side": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 843 }
+    ],
+    "tests/admin/departments.spec.ts:426:5a. Show page renders \"Related\" reverse references (complaint-types + employees)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 19841 }
+    ],
+    "tests/admin/departments.spec.ts:488:5b. deactivation guard probes designation + employee APIs": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 847 }
+    ],
+    "tests/admin/departments.spec.ts:553:5c. API update round-trip preserves auditDetails on a department": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 725 }
+    ],
+    "tests/admin/departments.spec.ts:604:6. bulk export round-trip — downloaded xlsx parses": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 33678 }
+    ],
+    "tests/admin/departments.spec.ts:73:1. list renders with header columns and filters narrow to the expected rows": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 19155 }
+    ],
+    "tests/admin/designations.spec.ts:142:2. edit round-trip preserves array shape (add then remove)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/designations.spec.ts:236:4. department filter narrows list to designations referencing that code": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/designations.spec.ts:308:5. deactivation guard counts dependent records": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/designations.spec.ts:359:5a. department chip input dropdown loads options from mdms": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/designations.spec.ts:389:5b. show page renders department chips for a multi-dept designation": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/designations.spec.ts:424:5c. API soft-delete (isActive=false) removes row from active list": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/designations.spec.ts:472:5d. HRMS probe returns assignments.designation for guard counter": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/designations.spec.ts:512:6. bulk import accepts comma-list department values as array": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/designations.spec.ts:92:1. create with multi-department persists as a string[]": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 0 }
+    ],
+    "tests/admin/employee-create-tenant-459.spec.ts:35:fills the create form and submits — tenant correct + form clears": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 29156 }
+    ],
+    "tests/admin/employee-mobile-validator-447.spec.ts:46:valid mobile clears aria-invalid": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 23665 }
+    ],
+    "tests/admin/employee-mobile-validator-447.spec.ts:62:invalid mobile surfaces help text and aria-invalid": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 23636 }
+    ],
+    "tests/admin/employee-mobile-validator-447.spec.ts:78:second valid mobile candidate clears aria-invalid — #674 fallback": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 23819 }
+    ],
+    "tests/admin/employees.spec.ts:212:1. list renders; search narrows to the matching row; Status filter partitions the list": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 355 }
+    ],
+    "tests/admin/employees.spec.ts:345:2. single create — happy path derives code + username, employee lands": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/employees.spec.ts:470:3. too-short mobile shows inline validation error": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/employees.spec.ts:515:4. edit — DOB round-trips as YYYY-MM-DD (not epoch-ms)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/employees.spec.ts:600:4a. edit — add GRO role round-trips without JsonMappingException (CCRS#439)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/employees.spec.ts:718:5. deactivate — INACTIVE + deactivation reason applied": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/employees.spec.ts:816:6. reset password — collapsed by default, expand rotates token": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/employees.spec.ts:887:7. bulk import — 3 valid + 2 invalid rows, create 3 lands": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/hardcoding.spec.ts:108:2. employee create surface addresses only the configured tenant": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 6529 }
+    ],
+    "tests/admin/hardcoding.spec.ts:156:3. complaint create surface addresses only the configured tenant": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 6121 }
+    ],
+    "tests/admin/hardcoding.spec.ts:195:4. localization never falls back to a foreign tenant": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 8279 }
+    ],
+    "tests/admin/hardcoding.spec.ts:70:1. login tenant placeholder uses configured tenant, not \"pg\"": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 3527 }
+    ],
+    "tests/admin/localization-modules.spec.ts:107:designation localizations are in rainmaker-common, not rainmaker-common-masters": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 1178 }
+    ],
+    "tests/admin/localization-modules.spec.ts:145:rainmaker-common-masters module has no localization data at all": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 244 }
+    ],
+    "tests/admin/localization-modules.spec.ts:68:department localizations are in rainmaker-common, not rainmaker-common-masters": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 1649 }
+    ],
+    "tests/admin/localization.spec.ts:103:2. upsert + cache-bust round-trip — value lands after bust, not before": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 239 }
+    ],
+    "tests/admin/localization.spec.ts:154:3. _upsert rejects same code on different modules in one batch (DUPLICATE_RECORDS)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/localization.spec.ts:201:4. list renders with a usable layout and shows data": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/localization.spec.ts:242:5. inline edit — UI save round-trips via localizationUpsert + cache-bust": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/localization.spec.ts:334:6. missing locale translation renders em-dash placeholder": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/localization.spec.ts:384:7. module filter narrows rows to the selected module": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/localization.spec.ts:51:1. tenant parity — root and city tenants serve a coherent rainmaker-common en_IN bundle": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 936 }
+    ],
+    "tests/admin/login.spec.ts:28:username, password, tenant inputs render empty on initial load": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 3543 }
+    ],
+    "tests/admin/login.spec.ts:66:form + password input carry autocomplete-off attributes": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 3868 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:121:all chart canvases render": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 12776 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:154:chart section titles are visible": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 13115 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:186:sidebar has PGR Dashboard nav link": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 12599 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:210:KPI values show numbers": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 13074 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:238:breakdown table with 4 tabs": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 11955 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:54:route and navigation follow the baked feature flag": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 12736 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:74:dashboard page loads with heading": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 13339 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:95:overview card shows 3 KPI metrics": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 12256 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:112:API: active=true & isActive=true returns the tenant employee list": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 2459 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:146:API: workflow business service exposes the 11 PGR states (drives statusMap)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 556 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:188:API: pgr-services SortBy accepts `sla` but rejects unknown literals like `serviceSla`": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 836 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:236:Bundle: open-states constant is present in the served JS": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 1158 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:265:API: rainmaker-pgr en_IN has sentence-cased labels for ESCALATE/ASSIGN/etc": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 244 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:299:API: ES_COMMON_TAKE_ACTION resolves to \"Take Action\"": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 240 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:335:API: every COMPLAINT_HIERARCHY.<categoryCode> row is labelled in every advertised locale": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 1259 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:426:API: every locale this deployment advertises resolves rainmaker-common rows": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 2860 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:458:API: the region-appended mangle of each advertised locale is empty — proves the dataset itself is clean": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 483 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:481:UI: no UndoToast container is mounted after navigating into the configurator": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 5396 }
+    ],
+    "tests/admin/target-tenant-onboarding.spec.ts:100:dept is scoped to child tenant, does not leak to root": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 481 }
+    ],
+    "tests/admin/target-tenant-onboarding.spec.ts:119:targetTenant persists in localStorage and survives reload": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 3536 }
+    ],
+    "tests/admin/tenants.spec.ts:159:3. show page renders Code / Name / City / District for a known tenant": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/tenants.spec.ts:213:4. API shape — search returns records with code / name / city": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/tenants.spec.ts:240:5. QUIRK — city tenant object may lack districtName, list tolerates it": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/tenants.spec.ts:300:6. create via API — new tenant row shows up in the UI list": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/tenants.spec.ts:61:1. list renders expected columns and at least one row": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 18889 }
+    ],
+    "tests/admin/tenants.spec.ts:93:2. search filter narrows to a known tenant code": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/theme-applied.spec.ts:19:MDMS ThemeConfig is fetched and applied as CSS variables": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 49951 }
+    ],
+    "tests/admin/theme-editor.spec.ts:113:edit page renders the flagship editor (tabs + preview)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 33793 }
+    ],
+    "tests/admin/theme-editor.spec.ts:160:editing a brand token updates the preview live": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 33491 }
+    ],
+    "tests/admin/theme-editor.spec.ts:86:API smoke — ThemeConfig record exists on the expected tenant": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 559 }
+    ],
+    "tests/admin/users.spec.ts:132:1. list renders with profile columns + at least one citizen row": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 18579 }
+    ],
+    "tests/admin/users.spec.ts:165:2. create — citizen user lands and is retrievable via API": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/users.spec.ts:241:3. edit — username disabled, name updates round-trip": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/users.spec.ts:348:4. show — profile fields render for a freshly seeded user": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/workflow-action-select-521.spec.ts:23:Edit view exposes a Workflow Action select; ESCALATE present when state=PENDINGATLME": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 821 }
+    ],
+    "tests/api/api-helpers.spec.ts:108:PGR business service is present": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 554 }
+    ],
+    "tests/api/api-helpers.spec.ts:48:mdms search returns Department schema records": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 1742 }
+    ],
+    "tests/api/api-helpers.spec.ts:67:pgr search round-trips a known CLOSEDAFTERRESOLUTION complaint": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 1 }
+    ],
+    "tests/api/api-helpers.spec.ts:90:hrms employee search returns >0 LMEs": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 1509 }
+    ],
+    "tests/api/boundary-jurisdiction-496.spec.ts:38:boundary-relationships API returns only the ward subtree": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 12 }
+    ],
+    "tests/api/enc-key-drift-622.spec.ts:79:ADMIN can oauth/token (post-bootstrap enc-key guard)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 792 }
+    ],
+    "tests/api/enc-key-drift-622.spec.ts:85:a pre-existing seeded employee still authenticates and still decrypts": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 2388 }
+    ],
+    "tests/api/filestore-fixes-2026-04-29.spec.ts:33:a valid 1x1 JPEG uploads successfully — CCRS#474": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 617 }
+    ],
+    "tests/api/filestore-fixes-2026-04-29.spec.ts:69:a corrupt JPEG is rejected with a clean error, not a crash": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 563 }
+    ],
+    "tests/api/filestore-fixes-2026-04-29.spec.ts:93:Larger valid JPEG should succeed regardless of fix state (control)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 613 }
+    ],
+    "tests/api/hrms-proxy.spec.ts:121:HRMS _search with explicit offset/limit preserves them": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/hrms-proxy.spec.ts:48:HRMS _count returns employee count without offset/limit in URL": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 1 }
+    ],
+    "tests/api/hrms-proxy.spec.ts:71:HRMS _search returns employee data without offset/limit in URL": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/hrms-proxy.spec.ts:94:HRMS _search response contains employee records": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:146:1 — acquire admin token": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 313 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:169:2 — ensure PGR workflow uses only ESCALATE self-loops": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 475 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:210:3 — ensure 2-level employee hierarchy (reportingTo) in HRMS": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:333:4 — citizen creates complaint": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:354:5 — admin assigns complaint to specific employee": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:391:6 — manual ESCALATE level 0→1": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:433:7 — verify escalation: workflow action + PGR assignee": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:488:8 — second ESCALATE level 1→2 (skip if no second-level supervisor)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:546:9 — resolve the escalated complaint": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:597:10 — citizen creates an unassigned PENDINGFORASSIGNMENT complaint": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:617:11 — ESCALATE rejects an unassigned complaint": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:648:12 — cleanup: assign and resolve the unassigned-case complaint": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:709:13 — auto-escalation: SLA breach triggers scheduler": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:798:14 — audit: PGR workflow config matches the shipped seed": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-lifecycle.spec.ts:120:1 — acquire admin and citizen tokens": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 4682 }
+    ],
+    "tests/api/pgr-lifecycle.spec.ts:221:2 — citizen creates complaint": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 279 }
+    ],
+    "tests/api/pgr-lifecycle.spec.ts:264:3 — admin assigns complaint": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 574 }
+    ],
+    "tests/api/pgr-lifecycle.spec.ts:318:4 — admin resolves complaint": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 266 }
+    ],
+    "tests/api/pgr-lifecycle.spec.ts:354:5 — citizen verifies complaint is resolved": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/proxy-coverage.spec.ts:140:all API calls carry JWT through proxy (no 401s after login)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 20101 }
+    ],
+    "tests/api/proxy-coverage.spec.ts:187:MDMS, localization, and access APIs work with JWT auth": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 8218 }
+    ],
+    "tests/api/proxy-coverage.spec.ts:313:KC OIDC endpoints are accessible (not blocked by proxy)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 5485 }
+    ],
+    "tests/api/proxy-coverage.spec.ts:335:citizen flow APIs work without authentication": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 10921 }
+    ],
+    "tests/api/proxy-coverage.spec.ts:369:KC client has deployment domain in redirect URIs": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 1497 }
+    ],
+    "tests/api/proxy-coverage.spec.ts:406:KC CORS allows deployment domain": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 5756 }
+    ],
+    "tests/api/proxy-coverage.spec.ts:49:all employee flow APIs return valid responses through proxy": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 22150 }
+    ],
+    "tests/citizen/citizen-help-and-faq.spec.ts:23:FAQ page does not render the error fallback": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 18455 }
+    ],
+    "tests/citizen/citizen-help-and-faq.spec.ts:51:How-it-works page does not render the error fallback": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 19084 }
+    ],
+    "tests/citizen/citizen-home-page.spec.ts:132:header language pill renders the current locale": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 13290 }
+    ],
+    "tests/citizen/citizen-home-page.spec.ts:17:/citizen/ redirects to /citizen/all-services": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 16116 }
+    ],
+    "tests/citizen/citizen-home-page.spec.ts:49:/all-services renders CMS title + File a Complaint + My Complaints links": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 33161 }
+    ],
+    "tests/citizen/citizen-home-page.spec.ts:94:/pgr-home renders the PGR module home with action links": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 32262 }
+    ],
+    "tests/citizen/citizen-landing-dispatch.spec.ts:120:smoke: lands on a usable citizen page": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 20013 }
+    ],
+    "tests/citizen/citizen-landing-dispatch.spec.ts:140:dispatch: lands on the branch globalConfigs selects, and that branch works": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 20042 }
+    ],
+    "tests/citizen/citizen-logout.spec.ts:5:citizen logout redirects to login page": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 20920 }
+    ],
+    "tests/citizen/citizen-otp-login.spec.ts:17:login page renders with mobile input": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 6544 }
+    ],
+    "tests/citizen/citizen-otp-login.spec.ts:44:citizen can log in with OTP and reach home page": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 11293 }
+    ],
+    "tests/citizen/citizen-profile-page.spec.ts:47:only Name + Gender + Email + photo render (no password/language/mobile/notifications)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 19387 }
+    ],
+    "tests/citizen/citizen-registration.spec.ts:18:fresh phone → OTP → name+email → /all-services": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 23674 }
+    ],
+    "tests/citizen/complaint-attachment.spec.ts:36:upload preview renders, then detail page surfaces the same image": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 75271 }
+    ],
+    "tests/citizen/complaint-create-payload-contract.spec.ts:128:the discovered postal pattern is self-consistent with the deployment's own globalConfigs": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 960 }
+    ],
+    "tests/citizen/complaint-create-payload-contract.spec.ts:21:digit-ui bundle declares AddressOne + AddressTwo populators (PR-C re-enabled)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 1641 }
+    ],
+    "tests/citizen/complaint-create-payload-contract.spec.ts:47:the deployment postal-code pattern accepts this tenant's valid sample and rejects malformed input": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 8 }
+    ],
+    "tests/citizen/complaint-create-payload-contract.spec.ts:67:postal validation is driven by the tenant's own configured rule, not the legacy Indian PIN pattern": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 2 }
+    ],
+    "tests/citizen/complaint-detail-page.spec.ts:11:complaint details page loads without crashing for a freshly-filed complaint": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 28867 }
+    ],
+    "tests/citizen/complaint-detail-page.spec.ts:77:complaint location section is hidden when absent and supports valid zero-axis coordinates (#1750)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 42535 }
+    ],
+    "tests/citizen/complaint-timeline-and-rating-display.spec.ts:19:PGR _search returns service.rating + workflow.action=RATE for the rated complaint": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 1 }
+    ],
+    "tests/citizen/complaint-timeline-and-rating-display.spec.ts:46:Localization keys for the timeline rendering are seeded across the deployment locales (rainmaker-common + rainmaker-pgr)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 4345 }
+    ],
+    "tests/citizen/complaint-type-dropdown-labels.spec.ts:5:complaint type dropdown shows human-readable translated names": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 21873 }
+    ],
+    "tests/citizen/file-complaint-wizard.spec.ts:417:walks 6 steps + submits + lands on /pgr/response with PGR ID": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 44750 }
+    ],
+    "tests/citizen/file-complaint-wizard.spec.ts:492:no raw localization keys visible at any wizard step": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 45065 }
+    ],
+    "tests/citizen/full-complaint-lifecycle-ui.spec.ts:131:1 — citizen logs in via UI with fixed OTP": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 11897 }
+    ],
+    "tests/citizen/full-complaint-lifecycle-ui.spec.ts:155:2 — citizen creates complaint via UI wizard": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "timedOut", "durationMs": 180045 }
+    ],
+    "tests/citizen/full-complaint-lifecycle-ui.spec.ts:424:3 — admin sees complaint in PGR inbox (UI)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/citizen/full-complaint-lifecycle-ui.spec.ts:473:4 — admin assigns complaint via UI": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/citizen/full-complaint-lifecycle-ui.spec.ts:560:5 — admin resolves complaint via UI": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/citizen/full-complaint-lifecycle-ui.spec.ts:645:6 — citizen sees resolved complaint on complaints page (UI)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/citizen/login-mobile-input-validation.spec.ts:32:5-digit number shows inline error + helper hint": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 7564 }
+    ],
+    "tests/citizen/pgr-home-layout-and-scroll.spec.ts:125:#441 — submit rating without \"What was good?\" boxes does not crash": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 4620 }
+    ],
+    "tests/citizen/pgr-home-layout-and-scroll.spec.ts:21:#421 — landing ServicesSection top padding matches side padding": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 12590 }
+    ],
+    "tests/citizen/pgr-home-layout-and-scroll.spec.ts:73:#422 — navigating into Create New Complaint lands at top of page": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 11497 }
+    ],
+    "tests/citizen/postal-code-alnum-input.spec.ts:133:invalid postal code renders the error the tenant's own pattern implies": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "timedOut", "durationMs": 120031 }
+    ],
+    "tests/citizen/postal-code-alnum-input.spec.ts:85:postal-code field retains alnum + dash characters instead of stripping them": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "timedOut", "durationMs": 120034 }
+    ],
+    "tests/citizen/profile-photo-save-445.spec.ts:17:upload JPEG photo, _update returns 2xx, no hard reload": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "timedOut", "durationMs": 120016 }
+    ],
+    "tests/citizen/profile-photo-save.spec.ts:25:upload photo, _update returns 2xx, no hard reload": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "timedOut", "durationMs": 120014 }
+    ],
+    "tests/citizen/rate-resolved-complaint.spec.ts:52:rate page renders 5 stars + 4 feedback checkboxes + Comments textarea": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 0 }
+    ],
+    "tests/citizen/reopen-closed-complaint.spec.ts:47:reopen step 0 renders title + 4 reason radios + Next button": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 0 }
+    ],
+    "tests/citizen/reopen-window-1252.spec.ts:174:offers REOPEN while still inside the configured window": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 33811 }
+    ],
+    "tests/citizen/reopen-window-1252.spec.ts:188:hides REOPEN once the configured window has elapsed": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 32742 }
+    ],
+    "tests/citizen/reopen-window-1252.spec.ts:206:defers to the server and keeps REOPEN when REOPENSLA is absent": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 34330 }
+    ],
+    "tests/citizen/track-my-complaint.spec.ts:105:Detail URL uses /complaints/:id (PLURAL) — Routes.js export diverges": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/citizen/track-my-complaint.spec.ts:36:My Complaints list shows the seeded complaint with OPEN badge": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 34502 }
+    ],
+    "tests/citizen/track-my-complaint.spec.ts:66:Detail page renders Summary / Details / Map / Timeline sections": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/citizen/wizard-pin-and-boundary-cascade.spec.ts:28:pin step + locality cascade no longer trap the citizen": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 46801 }
+    ],
+    "tests/employee/change-password-visibility-812.spec.ts:10:Change Password button styling check": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 14534 }
+    ],
+    "tests/employee/digit-ui-shell-2026-05-31.spec.ts:53:login + chrome + visible decrypt + inbox honest drives": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 52 }
+    ],
+    "tests/employee/escalate-action-521.spec.ts:159:PENDINGATLME → Escalate → real ESCALATE transition into the configured target state": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 50 }
+    ],
+    "tests/employee/inbox-filters.spec.ts:190:status filter → only rows in the chosen workflow state @p0": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 45 }
+    ],
+    "tests/employee/inbox-filters.spec.ts:238:complaint-type filter → only rows of the chosen serviceCode @p0": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 24 }
+    ],
+    "tests/employee/inbox-filters.spec.ts:329:locality filter → only rows in the chosen leaf boundary @p0": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 29 }
+    ],
+    "tests/employee/inbox-search.spec.ts:104:search by complaint number returns exactly that complaint @p1": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 24 }
+    ],
+    "tests/employee/inbox-search.spec.ts:115:search by mobile number returns the matching complaint @p1": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 24 }
+    ],
+    "tests/employee/inbox-search.spec.ts:140:search for a well-formed but non-existent complaint number returns nothing @p1": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 27 }
+    ],
+    "tests/employee/login.spec.ts:13:valid credentials return access token": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 312 }
+    ],
+    "tests/employee/login.spec.ts:33:bad credentials are rejected": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 311 }
+    ],
+    "tests/employee/login.spec.ts:56:API session injection loads employee home": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 7759 }
+    ],
+    "tests/employee/pgr-details.spec.ts:155:Story 5.1 — details page loads without error (terminal fixture) @p0": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 61 }
+    ],
+    "tests/employee/pgr-details.spec.ts:166:Story 5.4 — Complaint No. label + value match the SRID @p0": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 73 }
+    ],
+    "tests/employee/pgr-details.spec.ts:173:Story 5.5 — Current Status chip renders localized status text @p0": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 58 }
+    ],
+    "tests/employee/pgr-details.spec.ts:185:Story 5.6 — complaint classification rows render localized values @p1": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 59 }
+    ],
+    "tests/employee/pgr-details.spec.ts:225:Story 5.9 — Filed Date renders in DD/MM/YYYY @p1": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 60 }
+    ],
+    "tests/employee/pgr-details.spec.ts:232:Story 5.16 — Complaint Timeline section renders with checkpoint rows @p0": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 69 }
+    ],
+    "tests/employee/pgr-details.spec.ts:247:Story 5.18 — timeline actor name is clean (no role-list concat) — #524": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 58 }
+    ],
+    "tests/employee/pgr-details.spec.ts:267:Story 5.24a — Take Action HIDDEN on terminal-state complaint @p1": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 56 }
+    ],
+    "tests/employee/pgr-details.spec.ts:282:Story 5.24b — Take Action VISIBLE on non-terminal complaint @p0": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 58 }
+    ],
+    "tests/employee/pgr-details.spec.ts:302:Story 5.location — optional coordinates hide/show the complete location card (#1750)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 831 }
+    ],
+    "tests/employee/pgr-fixes-2026-04-29.spec.ts:32:PGR_LME-only role filter returns LMEs (not all-of-HRMS)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 1289 }
+    ],
+    "tests/employee/pgr-fixes-2026-04-29.spec.ts:53:REJECTED state advertises a non-empty rejection-reason mdms list": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 558 }
+    ],
+    "tests/employee/pgr-fixes-2026-04-29.spec.ts:6:PGR business service: PENDINGFORASSIGNMENT.ASSIGN forward-state is PENDINGATLME, not a self-loop": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 1758 }
+    ],
+    "tests/employee/pgr-inbox-sort-922.spec.ts:165:clicking Locality sorts ascending server-side, by the raw code, with no page error @p0": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 58101 }
+    ],
+    "tests/employee/pgr-inbox-sort-922.spec.ts:186:clicking Locality again toggles to descending, in both the request and the row order @p0": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 57655 }
+    ],
+    "tests/employee/pgr-inbox-sort-922.spec.ts:204:the sort icon toggles direction across repeated clicks, instead of staying on one arrow @p0": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 57838 }
+    ],
+    "tests/employee/pgr-inbox-sort-922.spec.ts:230:\"Current Owner\" has no sort affordance — pgr-services has no sort-by equivalent for it @p0": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 57816 }
+    ],
+    "tests/employee/profile-validation-config-445.spec.ts:30:post-auth UserProfile mount + onChange do not throw": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 15987 }
+    ],
+    "tests/employee/profile.spec.ts:34:mobile prefix chip renders the tenant dial code (not hardcoded +91)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 12312 }
+    ],
+    "tests/employee/reopen-limit-925.spec.ts:187:blocks reopen and shows a toast once the configured window has elapsed": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 29820 }
+    ],
+    "tests/employee/reopen-limit-925.spec.ts:208:allows reopen while still inside the configured window": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 32882 }
+    ],
+    "tests/employee/sidebar.spec.ts:121:HRMS + Workbench are absent from the employee shell": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 13656 }
+    ],
+    "tests/employee/sidebar.spec.ts:172:sidebar drops modules listed in EMPLOYEE_MODULE_DENYLIST": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 13497 }
+    ],
+    "tests/employee/workflow-lifecycle-ui.spec.ts:101:ASSIGN (GRO) → PENDINGATLME, then RESOLVE (LME) → RESOLVED @p0": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 75404 }
+    ],
+    "tests/employee/workflow-reject-ui.spec.ts:99:REJECT (GRO) with a rejection reason → REJECTED, reason on timeline @p0": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 57 }
+    ],
+    "tests/keycloak/kc-api.spec.ts:121:Overlay-issued JWT round-trips through the proxy: /mdms-v2 _search returns a DIGIT response (not 401)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 242 }
+    ],
+    "tests/keycloak/kc-api.spec.ts:171:Authorize URL with PKCE + kc_idp_hint=google does not 400 at KC (realm allows the SPA client to redirect to Google)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 247 }
+    ],
+    "tests/keycloak/kc-api.spec.ts:207:Overlay healthz: status=ok and redis connected": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 245 }
+    ],
+    "tests/keycloak/kc-api.spec.ts:63:OIDC discovery: issuer includes the /auth prefix (frontendUrl regression)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 242 }
+    ],
+    "tests/keycloak/kc-api.spec.ts:75:OIDC discovery: every endpoint URL lives under the issuer origin + /auth prefix": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 247 }
+    ],
+    "tests/keycloak/kc-api.spec.ts:87:Overlay password grant mints a KC JWT for ADMIN (KC→DIGIT fallback on first login, KC direct after)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 243 }
+    ],
+    "tests/keycloak/kc-ui.spec.ts:163:Continue with Google emits an /authorize URL with PKCE S256 + kc_idp_hint=google": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/keycloak/kc-ui.spec.ts:66:mobile + OTP (existing citizen) authenticates via overlay and lands at dashboard with KC tokens": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/lifecycle/pgr-sla-auto-escalate.spec.ts:109:1 — acquire admin token": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 791 }
+    ],
+    "tests/lifecycle/pgr-sla-auto-escalate.spec.ts:126:2 — verify ESCALATE allows SYSTEM role on PENDINGATLME": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 471 }
+    ],
+    "tests/lifecycle/pgr-sla-auto-escalate.spec.ts:149:3 — verify HRMS reportingTo chain has at least one link": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 961 }
+    ],
+    "tests/lifecycle/pgr-sla-auto-escalate.spec.ts:175:4 — auto-escalation: scheduler fires within ~120 s of SLA breach": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/smoke/auth.spec.ts:5:login returns token": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 805 }
+    ],
+    "tests/smoke/deployment-profile.spec.ts:30:deployment profile describes the deployment under test": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 5 }
+    ],
+    "tests/smoke/deployment-profile.spec.ts:74:deployment profile is non-empty": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 7 }
+    ],
+    "tests/smoke/deployment-profile.spec.ts:85:deployment meets its declared expectations": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 3 }
+    ],
+    "tests/specs/configurator/employee-create.spec.ts:17:no Username input field exists (#460)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 11792 }
+    ],
+    "tests/specs/configurator/employee-create.spec.ts:49:assignment without dept/designation shows validation error (#458)": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 12835 }
+    ],
+    "tests/specs/configurator/employee-create.spec.ts:90:form has all expected sections": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 11533 }
+    ],
+    "tests/specs/configurator/employee-edit.spec.ts:16:employee list loads": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 11662 }
+    ],
+    "tests/specs/configurator/employee-edit.spec.ts:39:edit employee preserves assignments and jurisdictions": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 22193 }
+    ],
+    "tests/specs/configurator/user-create.spec.ts:105:submit with invalid mobile shows format error": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 12994 }
+    ],
+    "tests/specs/configurator/user-create.spec.ts:144:valid tenant mobile does not show validation error": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 11558 }
+    ],
+    "tests/specs/configurator/user-create.spec.ts:45:mobile field shows tenant help text": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 11119 }
+    ],
+    "tests/specs/configurator/user-create.spec.ts:70:mobile field is required — form stays on create page": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 13963 }
+    ],
+    "tests/specs/pgr-geo-location-contract.spec.ts:9:distinguishes missing/legacy coordinates from valid zero-axis points": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 11 }
+    ],
+    "tests/specs/pgr-postal-code.spec.ts:213:postal code field is not required — form proceeds without it": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 40975 }
+    ],
+    "tests/specs/pgr-postal-code.spec.ts:240:valid postal code (deployment format) is accepted": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 41254 }
+    ],
+    "tests/specs/pgr-postal-code.spec.ts:283:postal error shows in real time while typing, without submit": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 40908 }
+    ],
+    "tests/specs/pgr-postal-code.spec.ts:329:invalid postal code (6 digits / Indian format) is rejected": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 40862 }
+    ],
+    "tests/specs/pgr-postal-code.spec.ts:366:invalid postal code (short / 3 digits) is rejected": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "failed", "durationMs": 41135 }
+    ],
+    "tests/specs/verify-mobile-validation.spec.ts:5:mobile validation reflects the deployment MDMS rule": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 15413 }
+    ],
+    "tests/utils/citizen-provision.spec.ts:13:provisionFreshCitizen returns identity matching MDMS rule + working token": [
+      { "runId": "2026-12-02_0723_3bc458d9", "status": "passed", "durationMs": 3339 }
+    ]
+  },
+  "runs": [
+    {
+      "id": "2026-12-02_0723_3bc458d9",
+      "startedAt": "2026-12-02T07:23:46.427Z",
+      "durationMs": 3789567.574,
+      "passed": 103,
+      "failed": 85,
+      "skipped": 82,
+      "timedOut": 9,
+      "notRun": 0,
+      "excluded": 104,
+      "total": 270,
+      "cutShort": null,
+      "hasReport": true,
+      "runLimit": 5,
+      "sha": "3bc458d9d0591be351a1d71ea0519b3d6dbd773a",
+      "branch": "digit-2.12.1-nairobi",
+      "baseUrl": "https://cms-pilot.digit.org"
+    }
+  ]
+}
