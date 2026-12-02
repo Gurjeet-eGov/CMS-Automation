@@ -5,8 +5,8 @@
  * valid access token may use the FileStore API, for one file and for several;
  * there must be no open link that lists files; nothing else in FileStore
  * changed. Manual cases SEC/001–SEC/007, and SEC/056 (uploads are rate-limited
- * per client address). The rate-limit test runs last in this file and waits
- * until uploads are accepted again before it finishes.
+ * per client address). The rate-limit test runs after every test that uploads
+ * and waits until uploads are accepted again before it finishes.
  *
  * Sibling of api/filestore-fixes-2026-04-29.spec.ts, which covers upload
  * VALIDITY (corrupt / oversized files) with a valid token; this file covers who
@@ -514,7 +514,7 @@ Steps:
 Steps:
 1. Positive control: the pre-signed URL a signed-in user got from /files/url opens with no token (200 and the file bytes).
 2. Remove its signature parameter (X-Amz-Signature, or Signature) and keep everything else.
-3. GET it with no token; assert 403 and no file bytes.`,
+3. GET it with no token; assert 400 or 403 (storage answers an incomplete signed link with 400) and no file bytes.`,
     },
     tag: TAGS,
   }, async () => {
@@ -527,7 +527,7 @@ Steps:
     test.skip(!signatureParam, `the URL /files/url returned on ${TENANT} carries no signature parameter (X-Amz-Signature or Signature) to remove`);
     u.searchParams.delete(signatureParam!);
     const r = await call(u.toString());
-    expect(r.status, `the URL without ${signatureParam} must be refused — got HTTP ${r.status} [${r.contentType}] ${r.text.replace(/\s+/g, ' ').slice(0, 160)}`).toBe(403);
+    expect([400, 403], `the URL without ${signatureParam} must be refused with 400 or 403 — got HTTP ${r.status} [${r.contentType}] ${r.text.replace(/\s+/g, ' ').slice(0, 160)}`).toContain(r.status);
     expect(isPng(r.bytes), `the URL without ${signatureParam} must not return the file`).toBe(false);
   });
 
@@ -567,5 +567,32 @@ Steps:
         intervals: [5_000],
       })
       .toBeLessThan(300);
+  });
+
+  test('a file URL with a changed signature does not open @SEC/004', {
+    annotation: {
+      type: 'description',
+      description: `SEC/004 (signed link tampering): the URL /files/url hands out opens only with the signature it was issued with; with that signature altered, storage must refuse it (400 or 403) and return no file. Runs after the rate-limit test: it uploads nothing and reuses the link from beforeAll, which is valid for 1 hour.
+
+Steps:
+1. Positive control: the pre-signed URL a signed-in user got from /files/url opens with no token (200 and the file bytes).
+2. Change one character of its signature parameter (X-Amz-Signature, or Signature) and keep the rest of the URL exactly as handed out.
+3. GET it with no token; assert 400 or 403 and no file bytes.`,
+    },
+    tag: TAGS,
+  }, async () => {
+    needControl();
+    expect(signedUrl, `a signed-in /files/url call on ${TENANT} returned no URL`).toMatch(/^https?:\/\//);
+    const control = await call(signedUrl);
+    expect(control.status === 200 && isPng(control.bytes), `the pre-signed URL must open as handed out (positive control) — got HTTP ${control.status} [${control.contentType}]`).toBe(true);
+    // Edit the raw string, not URLSearchParams, so no other parameter is re-encoded and only the signature differs.
+    const m = signedUrl.match(/([?&](?:X-Amz-Signature|Signature)=)([^&#]*)/);
+    test.skip(!m, `the URL /files/url returned on ${TENANT} carries no signature parameter (X-Amz-Signature or Signature) to change`);
+    const [whole, prefix, value] = m!;
+    const signature = decodeURIComponent(value);
+    const changed = signature.replace(/[0-9A-Za-z]/, (c) => (c === 'a' ? 'b' : 'a'));
+    const r = await call(signedUrl.replace(whole, prefix + encodeURIComponent(changed)));
+    expect([400, 403], `the URL with a changed signature must be refused with 400 or 403 — got ${show(r)}`).toContain(r.status);
+    expect(isPng(r.bytes), 'the URL with a changed signature must not return the file').toBe(false);
   });
 });
