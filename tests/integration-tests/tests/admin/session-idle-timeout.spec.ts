@@ -21,14 +21,14 @@
  * (utils/ui-sign-in.ts idlePopup), not its wording; the inactivity message is
  * found as the text the sign-in page shows that a freshly opened copy does not.
  *
- * Sign-in: through the configurator's sign-in form, not the API. The
- * configurator starts its idle timer while a page first loads with a saved
- * session, and Playwright's faked clock never fires timers created that early;
- * after a form sign-in the timer starts once the page has loaded, as for a
- * person (utils/ui-sign-in.ts, Portal.idleSignIn). After every clock jump the
- * tab also gets a focus event: the configurator checks idleness on a 15 s timer
- * and on focus, and the faked clock does not reliably fire that timer inside a
- * jump; focus is the app's own check, not user activity (Portal.afterClockJump).
+ * Sign-in: through the configurator's sign-in form, not the API: the faked clock
+ * never fires timers a page creates while it first loads with a saved session;
+ * after a form sign-in the idle timer starts once the page has loaded
+ * (Portal.idleSignIn). After every clock jump the tab gets a focus event, which
+ * runs the app's own idle check without counting as activity: the faked clock
+ * does not reliably fire its idle timer inside a jump (Portal.afterClockJump).
+ * The on-time test sends no focus event, since one would hide a late pop-up;
+ * if it fails with no pop-up at all, rerun it before treating it as a defect.
  *
  * Not automated: SEC/050 (background tab / sleep) — a fake clock cannot model a
  * throttled or suspended tab. Users: two employees from PERSONA_CANDIDATES (any
@@ -42,6 +42,7 @@ import {
   idleConfig,
   ignoredPopupSignsOutAtLimit,
   perBrowserCounters,
+  popupComesOnTime,
   popupThenStayThenSignOut,
   userEventsResetTimer,
   usersFor,
@@ -171,5 +172,23 @@ Steps:
     test.setTimeout(300_000);
     const { cfg, u } = await setup(browser);
     await differentUsersTimeOutIndependently(portal, browser, u.a, u.b, cfg);
+  });
+
+  test('the pop-up comes on time: showing 5 s after it is due, with its countdown near the full warning, in three idle periods in a row @SEC/045', {
+    annotation: {
+      type: 'description',
+      description: `SEC/045 (on time): the pop-up appears one warning period before the limit, not a check-interval later. Unlike the other configurator idle tests, no focus event follows the clock jumps, so a late pop-up would show.
+
+Steps:
+1. Install a fake browser clock; sign configurator user A in through the sign-in form.
+2. Advance to 10 s before limit − warning; assert still signed in and no pop-up.
+3. Advance 15 s, to 5 s after the pop-up is due; assert it is showing and its countdown reads at least warning − 6 s (0:54 for a 60 s warning) and at most the warning.
+4. Click "Stay signed in"; repeat steps 2–3 for two more idle periods.`,
+    },
+    tag: TAGS,
+  }, async ({ browser }) => {
+    test.setTimeout(240_000);
+    const { cfg, u } = await setup(browser);
+    await popupComesOnTime(portal, browser, u.a, cfg);
   });
 });

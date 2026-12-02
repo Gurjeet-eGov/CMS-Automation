@@ -94,12 +94,13 @@ export interface Portal {
   idleDismissals?: IdleDismissal[];
   /**
    * Run on each tab after every faked-clock jump in the idle checks. The
-   * configurator checks idleness on a 15 s timer and whenever its window gets
-   * focus; Playwright skips a clock step in a page it cannot evaluate at that
-   * instant, so that timer does not reliably fire inside a jump. A focus event
-   * runs the app's own idle check — it is not user activity (focus does not
-   * reset the idle time), so the app still decides warn / sign out from the
-   * time that passed.
+   * configurator checks idleness on a timer and whenever its window gets focus;
+   * Playwright skips a clock step in a page it cannot evaluate at that instant,
+   * so that timer does not reliably fire inside a jump (still so after its
+   * check became per-second: without this, a sign-out test passed one run and
+   * in the next showed no pop-up and no sign-out). A focus event runs the app's
+   * own idle check — it is not user activity (focus does not reset the idle
+   * time), so the app still decides warn / sign out from the time that passed.
    */
   afterClockJump?(page: Page): Promise<void>;
 }

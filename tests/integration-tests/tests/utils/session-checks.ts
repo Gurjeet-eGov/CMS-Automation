@@ -617,9 +617,12 @@ async function countdownSeconds(portal: Portal, page: Page): Promise<number> {
  * 5 s after it is due (limit − warning), with its countdown near the full
  * warning (at least warning − 6 s, at most the warning). The pop-up test above
  * allows up to 30 s and does not read the countdown; this one catches a pop-up
- * that comes a check-interval late. Not for the configurator: its tab gets a
- * focus event after every clock jump (Portal.afterClockJump), which runs its
- * idle check at once, so a late pop-up could not show there.
+ * that comes a check-interval late. The clock jumps here skip the portal's
+ * afterClockJump: the configurator's focus event runs its idle check at once,
+ * which would hide a late pop-up. Without it the faked clock sometimes does not
+ * fire the configurator's idle timer at all (Portal.afterClockJump), so for the
+ * configurator a failure with no pop-up at all needs a rerun before it counts;
+ * a pop-up that shows with a short countdown is a real finding.
  */
 export async function popupComesOnTime(portal: Portal, browser: Browser, a: Credential, cfg: { limitMs: number; warnAtMs: number }): Promise<void> {
   const warningSec = (cfg.limitMs - cfg.warnAtMs) / 1000;
@@ -628,10 +631,10 @@ export async function popupComesOnTime(portal: Portal, browser: Browser, a: Cred
     const page = await idleTab(portal, ctx, a);
     await userActivity(page);
     for (let period = 1; period <= ON_TIME_PERIODS; period += 1) {
-      await tick(portal, ctx, cfg.warnAtMs - MARGIN_MS);
+      await ctx.clock.runFor(cfg.warnAtMs - MARGIN_MS);
       expect(await isSignedIn(portal, page, 5_000), `${portal.name}: still signed in ${MARGIN_MS / 1000} s before the pop-up is due (positive control, period ${period})`).toBe(true);
       expect(await popupVisible(portal, page), `${portal.name}: no pop-up before it is due (period ${period})`).toBe(false);
-      await tick(portal, ctx, MARGIN_MS + ON_TIME_MS);
+      await ctx.clock.runFor(MARGIN_MS + ON_TIME_MS);
       await expect(popup(portal, page).stay, `${portal.name}: the pop-up must be showing ${ON_TIME_MS / 1000} s after it is due (period ${period})`).toBeVisible({ timeout: 2_000 });
       const left = await countdownSeconds(portal, page);
       note(`${portal.name}: period ${period}: countdown ${left} s, ${ON_TIME_MS / 1000} s after the pop-up was due (warning ${warningSec} s)`);
