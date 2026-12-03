@@ -15,7 +15,7 @@
 import { test } from '../utils/session-test';
 import {
   PORTALS,
-  browserNewTabMeansAskLogin,
+  browserOpenedTabStartsSignedOut,
   closedWindowAsksLogin,
   logoutEndsOnlyThatUser,
   newTabAsksLogin,
@@ -115,7 +115,7 @@ Steps:
 
 Steps:
 1. Sign citizen A in in tab 1 and open the home page.
-2. Ctrl/Cmd+click an in-app link; assert the new tab asks for login. Repeat with a middle-click.
+2. Ctrl/Cmd+click an in-app link; assert the new tab opens on the same site and starts with no session — no token and no signed-in user in its storage (which page the link opens does not matter; that a protected page then shows the login page is checked manually). Repeat with a middle-click.
 3. Open tab 1's URL in a new tab; assert it asks for login.
 4. Reload tab 1; assert it is still signed in (positive control).`,
     },
@@ -123,6 +123,6 @@ Steps:
   }, async ({ browser }) => {
     test.setTimeout(180_000);
     const u = await users();
-    await browserNewTabMeansAskLogin(portal, browser, u.a);
+    await browserOpenedTabStartsSignedOut(portal, browser, u.a);
   });
 });

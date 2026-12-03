@@ -249,16 +249,6 @@ export async function endsSignedOut(portal: Portal, page: Page): Promise<boolean
   }
 }
 
-/** True when `page` shows the sign-in page and holds no token (waits up to 20 s for it). */
-async function asksLogin(portal: Portal, page: Page): Promise<boolean> {
-  try {
-    await expect.poll(() => portal.onLoginGate(page), { timeout: 20_000 }).toBe(true);
-  } catch {
-    return false;
-  }
-  return (await portal.readToken(page)) === '';
-}
-
 // ── per-window session (SEC/013–020, 028–032, 040–044) ───────────────────────
 
 /** A new tab with the URL typed in asks for login; the first tab — signed in through the FORM — stays signed in. */
@@ -354,29 +344,45 @@ export async function closedWindowAsksLogin(portal: Portal, browser: Browser, a:
 }
 
 /**
- * Opening a page in a new tab by the browser's own means asks for login:
- * Ctrl/Cmd+click and middle-click on an in-app link, and "open link in new tab"
- * (a new tab on the same URL). Chrome's Duplicate tab copies sessionStorage and
- * cannot be reproduced by Playwright, so it stays a manual check.
+ * A tab the browser opens by its own means starts signed out: Ctrl/Cmd+click
+ * and middle-click on an in-app link, and "open link in new tab" (a new tab on
+ * the same URL). Chrome's Duplicate tab copies sessionStorage and cannot be
+ * reproduced by Playwright, so it stays a manual check.
+ *
+ * The clicked tabs are checked for the session itself — no token and no
+ * signed-in user in the tab — not for the login page: which page a link opens
+ * depends on the links the page shows (a public page rightly asks for nothing),
+ * while a tab that starts without the session holds whatever it opens. That the
+ * login page then shows on a protected page is left to the manual case.
  */
-export async function browserNewTabMeansAskLogin(portal: Portal, browser: Browser, a: Credential): Promise<void> {
+export async function browserOpenedTabStartsSignedOut(portal: Portal, browser: Browser, a: Credential): Promise<void> {
   const ctx = await browser.newContext();
   try {
     const first = await signedInTab(portal, ctx, a);
     await first.goto(portal.homeUrl, { waitUntil: 'domcontentloaded' });
     await first.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
+    expect(await portal.readToken(first), `${portal.name}: the signed-in tab holds the session in its own storage (positive control)`).not.toBe('');
     const origin = new URL(portal.homeUrl).origin;
     const link = first.locator(`a[href^="/"]:visible, a[href^="${origin}"]:visible`).first();
     const hasLink = await link.isVisible().catch(() => false);
-    note(`${portal.name}: in-app link for the click checks ${hasLink ? 'found' : 'not found — only "open in new tab" by URL was checked'}`);
+    const linkPath = hasLink ? new URL((await link.getAttribute('href')) || '/', origin).pathname : '';
+    const linkText = hasLink ? ((await link.innerText().catch(() => '')) || '').trim().slice(0, 40) : '';
+    note(`${portal.name}: in-app link for the click checks ${hasLink ? `${linkPath}${linkText ? ` ("${linkText}")` : ''}` : 'not found — only "open in new tab" by URL was checked'}`);
     if (hasLink) {
       for (const how of ['modifier', 'middle'] as const) {
+        const label = how === 'modifier' ? 'Ctrl/Cmd+click' : 'middle-click';
         const popup = ctx.waitForEvent('page', { timeout: 10_000 });
         if (how === 'modifier') await link.click({ modifiers: [process.platform === 'darwin' ? 'Meta' : 'Control'] });
         else await link.click({ button: 'middle' });
         const tab = await popup;
         await tab.waitForLoadState('domcontentloaded');
-        expect(await asksLogin(portal, tab), `${portal.name}: a tab opened by ${how === 'modifier' ? 'Ctrl/Cmd+click' : 'middle-click'} must ask for login`).toBe(true);
+        await tab.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
+        const landed = tab.url();
+        expect(landed.startsWith(origin), `${portal.name}: ${label} on ${linkPath} must open a tab on the same site (positive control) — it opened ${landed}`).toBe(true);
+        const shows = new URL(landed).pathname;
+        note(`${portal.name}: ${label} on ${linkPath} opened ${shows}`);
+        expect(await portal.readToken(tab), `${portal.name}: a tab opened by ${label} on ${linkPath} must start with no session — it holds a token (showing ${shows})`).toBe('');
+        expect(await portal.readUserId(tab), `${portal.name}: a tab opened by ${label} on ${linkPath} must start with no session — it holds a signed-in user (showing ${shows})`).toBe('');
         await tab.close();
       }
     }
