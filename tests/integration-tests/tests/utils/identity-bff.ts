@@ -301,22 +301,9 @@ export function citizenAccountTenantId(tenantId: string) {
 const CONTEXT_REFUSALS = new Set(['TENANT_CONTEXT_UNAVAILABLE', 'EMPLOYEE_ACCOUNT_NOT_LINKED', 'PENDING_INVITATION', 'DIGIT_ACCOUNT_NOT_FOUND', 'DIGIT_ACCOUNT_INACTIVE']);
 export const isContextRefusal = (err: unknown) => err instanceof IdentityHttpError && CONTEXT_REFUSALS.has(err.code);
 
-/**
- * TEMPORARY, remove once egovernments/complaint-management-system#84 is fixed.
- * Some workspaces' Identity BFF returns the tenant in upper case on
- * Configurator sign-in but in lower case on employee and citizen sign-in (for
- * example NAIROBI and nairobi). With TENANT_CASE_WORKAROUND=true:
- * - tenant ids are compared ignoring case (sameTenant below), and
- * - the Configurator session stores the workspace tenant lower-cased, as the
- *   Configurator UI does after sign-in (loginConfigurator in configurator-auth.ts).
- * Unset or any other value: strict comparison, and the tenant exactly as
- * sign-in returns it.
- */
-export const tenantCaseWorkaround = (): boolean => process.env.TENANT_CASE_WORKAROUND === 'true';
-
+/** True when both are tenant ids and match exactly, case included. */
 export const sameTenant = (a: string | null | undefined, b: string | null | undefined): boolean =>
-  typeof a === 'string' && typeof b === 'string' &&
-  (tenantCaseWorkaround() ? a.toLowerCase() === b.toLowerCase() : a === b);
+  typeof a === 'string' && a === b;
 
 export async function selectContext(request: APIRequestContext, baseURL: string, surface: Surface, tenantId: string) {
   const path = surface === 'citizen' ? 'contexts/citizen/_select' : 'contexts/_select';

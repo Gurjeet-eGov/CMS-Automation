@@ -94,7 +94,6 @@ code's fallbacks, shown as examples, not as what to use.
 | `PERSONA_CANDIDATES` | — | More logins the suite may sign in as, `login:password` pairs, comma-separated (in `secrets.env`) |
 | `CITIZEN_LANGUAGE_PILL_TEXT` | `English` | Text of the citizen home page's language pill on this deployment |
 | `CITIZEN_DEFAULT_NAME` | — (the phone number) | Name the deployment gives a citizen who registers without one |
-| `TENANT_CASE_WORKAROUND` | off | Temporary workaround for an open product bug; see `WRITING-TESTS.md` §10 |
 
 See `environments/<name>/config.env` and `secrets.example` for the
 per-environment files `ci/run-local.sh` and CI load. `.env.example` and

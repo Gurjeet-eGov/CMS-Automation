@@ -280,6 +280,7 @@ A workaround for an **open product bug** must be easy to switch off once the bug
 environment's `config.env`, re-run the affected tests, and once they pass delete the
 flag, the helper branch and the table row.
 
+There are none at present. When you add one, list it here:
+
 | Flag | Issue | Where | How to revert |
 |---|---|---|---|
-| `TENANT_CASE_WORKAROUND` | egovernments/complaint-management-system#84 (the tenant id's case differs between the configurator and the employee UI) | `tests/utils/identity-bff.ts` (`tenantCaseWorkaround`, `sameTenant`), `tests/utils/configurator-auth.ts` (`loginConfigurator` session tenant) | set `TENANT_CASE_WORKAROUND=false` in the environment's `config.env`, re-run, then delete |
