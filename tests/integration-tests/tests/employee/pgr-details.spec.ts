@@ -351,4 +351,42 @@ test.describe('PGR complaint details — Flow 5 render slice', () => {
     await expect(locationHeading(), 'employee details must accept latitude=0').toBeVisible();
     await expect(locationMarker()).toHaveCount(1);
   });
+
+  test('Story 5.description — a description with a colon shows in full @ADH/001', {
+    annotation: {
+      type: 'description',
+      description: `ADH/001 (CMS AdHoc Tests): a complaint whose description contains a colon shows the whole description on employee Complaint Details, not only the text after the colon. The citizen view is checked in citizen/complaint-detail-page.spec.ts.
+
+Steps:
+1. File a complaint through the API as the suite's citizen with the description "RCA e2e dry run: no water supply since morning.".
+2. Sign in as the employee who works the inbox and open the complaint's Complaint Details page; assert the complaint number shows (positive control).
+3. Wait for "no water supply since morning." to show, then assert that wherever the page shows it, "RCA e2e dry run:" comes with it (the full description).`,
+    },
+    tag: ['@area:pgr', '@kind:regression', '@layer:ui', '@persona:employee'],
+  }, async ({ page }) => {
+    test.setTimeout(180_000);
+    const description = 'RCA e2e dry run: no water supply since morning.';
+
+    let srid: string;
+    try {
+      srid = (await seedComplaintAsCitizen({ description })).srid;
+    } catch (error) {
+      test.skip(true, `complaint create blocked on this deployment: ${(error as Error).message.slice(0, 200)}`);
+      return;
+    }
+
+    await openDetails(page, srid, 'fresh complaint creation failed');
+    await expect(page.getByText(srid).first(), `employee details must show complaint ${srid} (positive control)`).toBeVisible({ timeout: 30_000 });
+
+    // Wherever the page shows the text after the colon, the text before it comes too.
+    const afterColon = description.slice(description.indexOf(':') + 1).trim();
+    const pageText = async () => (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+    await expect.poll(async () => (await pageText()).includes(afterColon), {
+      message: `the description must be on the page (positive control: "${afterColon}")`,
+      timeout: 30_000,
+    }).toBe(true);
+    const shown = await pageText();
+    expect(shown.split(description).length, `where the page shows "${afterColon}" it must show the full description "${description}": the text before the colon is missing`)
+      .toBe(shown.split(afterColon).length);
+  });
 });

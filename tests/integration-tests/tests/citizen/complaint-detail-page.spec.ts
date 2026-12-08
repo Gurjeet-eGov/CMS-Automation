@@ -9,7 +9,10 @@ import { seedComplaintAsCitizen } from '../utils/seed';
 // .playwright-artifacts-0 dir is only created by the full setup DAG).
 test.use({ trace: 'off', video: 'off' });
 
-test('complaint details page loads without crashing for a freshly-filed complaint', {
+/** ADH/001 (CMS AdHoc Tests): a description with a colon shows in full, text before the colon included. */
+const COLON_DESCRIPTION = 'RCA e2e dry run: no water supply since morning.';
+
+test('complaint details page loads without crashing for a freshly-filed complaint @ADH/001', {
   annotation: {
     type: 'description',
     description: `Robustness check for the citizen complaint detail page. API-seeds a complaint for the suite-wide provisioned citizen (so the test is tenant-agnostic and never depends on a specific seeded ID or a hardcoded phone), navigates to its detail page, and asserts both that the complaint's details grid renders and that no "Cannot read properties of undefined" JS errors fire.
@@ -21,6 +24,7 @@ Steps:
 4. Navigate to /digit-ui/citizen/pgr/complaints/{id}, wait 12s for hydration.
 5. Assert the "Complaint Details" heading and the details grid are visible and the complaint ID appears in the body.
 6. Filter pageErrors for "Cannot read properties of undefined" matches and assert length === 0.
+7. ADH/001: the complaint is filed with the description "RCA e2e dry run: no water supply since morning."; wait for "no water supply since morning." to show, then assert that wherever the page shows it, "RCA e2e dry run:" comes with it (the full description).
 
 Catches the class of regressions where a service code has missing fields and the detail page deref-crashes.`,
   },
@@ -46,7 +50,7 @@ Catches the class of regressions where a service code has missing fields and the
   // guessing env literals that only exist on Nairobi.
   let complaintId: string;
   try {
-    const created = await seedComplaintAsCitizen({ description: 'PW detail-page test — auto-filed' });
+    const created = await seedComplaintAsCitizen({ description: COLON_DESCRIPTION });
     complaintId = created.srid;
   } catch (e) {
     test.skip(true, `complaint create blocked on this deployment: ${(e as Error).message.slice(0, 200)}`);
@@ -71,6 +75,17 @@ Catches the class of regressions where a service code has missing fields and the
 
   const complaintNo = page.locator(`text=${complaintId}`);
   await expect(complaintNo).toBeVisible({ timeout: 5_000 });
+
+  // ADH/001: wherever the page shows the text after the colon, the text before it comes too.
+  const afterColon = COLON_DESCRIPTION.slice(COLON_DESCRIPTION.indexOf(':') + 1).trim();
+  const pageText = async () => (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+  await expect.poll(async () => (await pageText()).includes(afterColon), {
+    message: `the description must be on the page (positive control: "${afterColon}")`,
+    timeout: 30_000,
+  }).toBe(true);
+  const shown = await pageText();
+  expect(shown.split(COLON_DESCRIPTION).length, `where the page shows "${afterColon}" it must show the full description "${COLON_DESCRIPTION}": the text before the colon is missing`)
+    .toBe(shown.split(afterColon).length);
 
   // No JS errors about reading properties of undefined
   const crashErrors = pageErrors.filter(e => e.includes('Cannot read properties of undefined'));
