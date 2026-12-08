@@ -22,8 +22,8 @@
  */
 import { test, expect, type Page } from '../utils/session-test';
 import { loginViaApi } from '../utils/auth';
-import { BASE_URL, TENANT } from '../utils/env';
-import { getPersona } from '../utils/personas';
+import { ADMIN_USER, BASE_URL, TENANT } from '../utils/env';
+import { candidateCredentials, getPersona, resolveCredential, resolvePersona, type ResolvedPersona } from '../utils/personas';
 import { seedComplaintAsCitizen } from '../utils/seed';
 
 // getPersona('employee') asks the live deployment who actually holds
@@ -102,14 +102,14 @@ function fixtureSkip(srid: string, envVar: string): string {
 const TERMINAL_SKIP = fixtureSkip(TERMINAL_COMPLAINT_ID, 'TERMINAL_COMPLAINT_SRID');
 const NONTERMINAL_SKIP = fixtureSkip(NONTERMINAL_COMPLAINT_ID, 'NONTERMINAL_COMPLAINT_SRID');
 
-async function openDetails(page: Page, srid: string, skipReason: string): Promise<void> {
+async function openDetails(page: Page, srid: string, skipReason: string, viewer?: ResolvedPersona): Promise<void> {
   // Skip rather than navigate to a complaint we know isn't there. Without this
   // the page renders "No Results Found" and the field-pair wait below times out
   // after 30s, disguising a missing fixture as a UI regression. Gated on the
   // ONE fixture this story asked for — see fixtureSkip().
   test.skip(!srid, skipReason);
 
-  const employee = await getPersona('inbox-viewer'); // needs nextActions (GRO+jurisdiction) for the 5.24b Take-Action gate
+  const employee = viewer ?? (await getPersona('inbox-viewer')); // needs nextActions (GRO+jurisdiction) for the 5.24b Take-Action gate
   await loginViaApi(page, {
     // `tenant` is what gets injected into Employee.* sessionStorage (the
     // complaint's own tenant, so pgr-services/workflow calls resolve
@@ -350,4 +350,79 @@ test.describe('PGR complaint details — Flow 5 render slice', () => {
     await expect(locationHeading(), 'employee details must accept latitude=0').toBeVisible();
     await expect(locationMarker()).toHaveCount(1);
   });
+
+  test('Story 5.description — a description with a colon shows in full @ADH/001', {
+    annotation: {
+      type: 'description',
+      description: `ADH/001 (CMS AdHoc Tests): a complaint whose description contains a colon shows the whole description on employee Complaint Details, not only the text after the colon. The citizen view is checked in citizen/complaint-detail-page.spec.ts.
+
+Steps:
+1. File a complaint through the API as the suite's citizen with the description "RCA e2e dry run: no water supply since morning.".
+2. Sign in as an employee who can open the complaint: the employee who works the inbox (a GRO whose jurisdiction covers the complaint's ward) when this deployment has one, else the first other employee login with a complaint-handling role (GRO first; not the admin) whose complaint search returns it. Open the complaint's Complaint Details page; assert the complaint number shows (positive control).
+3. Wait for "no water supply since morning." to show, then assert that wherever the page shows it, "RCA e2e dry run:" comes with it (the full description).`,
+    },
+    tag: ['@area:pgr', '@kind:regression', '@layer:ui', '@persona:employee'],
+  }, async ({ page }) => {
+    test.setTimeout(180_000);
+    const description = 'RCA e2e dry run: no water supply since morning.';
+
+    let srid: string;
+    try {
+      srid = (await seedComplaintAsCitizen({ description })).srid;
+    } catch (error) {
+      test.skip(true, `complaint create blocked on this deployment: ${(error as Error).message.slice(0, 200)}`);
+      return;
+    }
+
+    await openDetails(page, srid, 'fresh complaint creation failed', await employeeWhoCanOpen(srid));
+    await expect(page.getByText(srid).first(), `employee details must show complaint ${srid} (positive control)`).toBeVisible({ timeout: 30_000 });
+
+    // Wherever the page shows the text after the colon, the text before it comes too.
+    const afterColon = description.slice(description.indexOf(':') + 1).trim();
+    const pageText = async () => (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+    await expect.poll(async () => (await pageText()).includes(afterColon), {
+      message: `the description must be on the page (positive control: "${afterColon}")`,
+      timeout: 30_000,
+    }).toBe(true);
+    const shown = await pageText();
+    expect(shown.split(description).length, `where the page shows "${afterColon}" it must show the full description "${description}": the text before the colon is missing`)
+      .toBe(shown.split(afterColon).length);
+  });
 });
+
+/** Roles that work complaints; an employee holding none of them is not asked to open one. */
+const COMPLAINT_ROLES = ['GRO', 'DGRO', 'PGR_LME', 'CSR', 'SUPERVISOR'];
+
+/**
+ * Story 5.description's employee: one who can open the complaint. The inbox
+ * viewer when this deployment has one; else the first other employee login
+ * (GROs first, never the admin) holding a complaint role whose complaint search
+ * returns the complaint. Skips, with the count tried, when none can.
+ */
+async function employeeWhoCanOpen(srid: string): Promise<ResolvedPersona> {
+  const viewer = await resolvePersona('inbox-viewer');
+  if (viewer) return viewer;
+  const people: ResolvedPersona[] = [];
+  for (const c of candidateCredentials()) {
+    if (c.username === ADMIN_USER) continue;
+    const p = await resolveCredential(c.username, c.password);
+    if (p && p.roles.some((r) => COMPLAINT_ROLES.includes(r))) people.push(p);
+  }
+  people.sort((x, y) => Number(!x.roles.includes('GRO')) - Number(!y.roles.includes('GRO')));
+  const canSee = async (p: ResolvedPersona) => {
+    const r = await fetch(`${BASE_URL}/pgr-services/v2/request/_search?tenantId=${encodeURIComponent(TENANT)}&serviceRequestId=${encodeURIComponent(srid)}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${p.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ RequestInfo: { apiId: 'Rainmaker', authToken: p.token, userInfo: p.userInfo } }),
+    }).catch(() => null);
+    const j = r?.ok ? ((await r.json().catch(() => null)) as any) : null;
+    return (j?.ServiceWrappers?.length ?? 0) > 0;
+  };
+  // A fresh complaint can take a few seconds to show in the search.
+  for (let pass = 0; pass < 3; pass++) {
+    for (const p of people) if (await canSee(p)) return p;
+    await new Promise((r) => setTimeout(r, 5_000));
+  }
+  test.skip(true, `no employee login on ${TENANT} can open the fresh complaint: no inbox viewer, and none of the ${people.length} other employee login(s) with a complaint role finds it in the complaint search`);
+  throw new Error('unreachable');
+}
