@@ -33,6 +33,7 @@
  */
 import { test, expect, type Request } from '@playwright/test';
 import { ROOT_TENANT } from '../utils/env';
+import { fetchConfiguratorConfig } from '../utils/probes';
 
 /**
  * A tenantId belongs to this deployment if it is the root tenant itself or a
@@ -57,6 +58,35 @@ function foreignTenantIds(body: string): string[] {
   return tenantIdsIn(body).filter((t) => !isOwnTenant(t));
 }
 
+/**
+ * The one read that legitimately leaves the workspace: the Configurator's own
+ * usage-analytics settings (MDMS common-masters.AnalyticsProvider). They are
+ * set once per deployment, so every Configurator page reads them from the
+ * deployment's state tenant — STATE_TENANT_ID in its /configurator/config.js —
+ * not from the workspace. Same code on DIGIT 3.0; it is silent there only where
+ * the Configurator is built with telemetry off (naipepea).
+ *
+ * The state tenant is read live from the deployment, never written here, and
+ * only this schema may use it: any other request at that tenant (departments,
+ * roles, complaint types…) is still a leak and still fails.
+ */
+const ANALYTICS_SETTINGS_SCHEMA = 'common-masters.AnalyticsProvider';
+function isDeploymentAnalyticsRead(body: string, stateTenant: string | undefined): boolean {
+  if (!stateTenant) return false;
+  let schemaCode: unknown;
+  try {
+    schemaCode = JSON.parse(body)?.MdmsCriteria?.schemaCode;
+  } catch {
+    return false;
+  }
+  return schemaCode === ANALYTICS_SETTINGS_SCHEMA && tenantIdsIn(body).every((t) => t === stateTenant);
+}
+
+/** The deployment's configured state tenant, top-level part only (as the Configurator uses it). */
+async function configuredStateTenant(): Promise<string | undefined> {
+  return (await fetchConfiguratorConfig()).stateTenantId?.split('.')[0] || undefined;
+}
+
 test.describe('hardcoding smoke', () => {
   // These need the authed session that auth.setup.ts wrote — they share the
   // chromium project's storageState by default. (Test 1, the #tenantCode login
@@ -68,7 +98,7 @@ test.describe('hardcoding smoke', () => {
       description: `Network-intercept smoke check over the employee create page: every tenantId appearing in any request body must belong to this deployment (ROOT_TENANT or a descendant).
 
 Steps:
-1. Attach a request listener over ALL requests carrying a body; record any tenantId that is not ROOT_TENANT or a descendant.
+1. Read the deployment's state tenant (STATE_TENANT_ID) from its /configurator/config.js. Attach a request listener over ALL requests carrying a body; record any tenantId that is not ROOT_TENANT or a descendant. The one exemption: the Configurator's usage-analytics settings read (MDMS common-masters.AnalyticsProvider) at exactly that state tenant, which is deployment-wide by design.
 2. Navigate to /configurator/manage/employees/create.
 3. Wait for networkidle (settles the form's master-data prefetches).
 4. Assert at least one tenant-bearing request was observed (non-vacuity guard).
@@ -87,11 +117,13 @@ The fix keeps the no-data-created property — still no fill+submit — but wide
   }) => {
     const offending: Array<{ url: string; tenants: string[] }> = [];
     let seen = 0;
+    const stateTenant = await configuredStateTenant();
 
     page.on('request', (req: Request) => {
       const body = req.postData() || '';
       if (!tenantIdsIn(body).length) return;
       seen++;
+      if (isDeploymentAnalyticsRead(body, stateTenant)) return;
       const foreign = foreignTenantIds(body);
       if (foreign.length) offending.push({ url: req.url(), tenants: foreign });
     });
@@ -116,7 +148,7 @@ The fix keeps the no-data-created property — still no fill+submit — but wide
       description: `Sibling of test 2 for the complaint create surface: every tenantId in any request body issued by the complaint create page must be ROOT_TENANT or a descendant.
 
 Steps:
-1. Attach a request listener over ALL requests carrying a body; record foreign tenantIds.
+1. Read the deployment's state tenant from /configurator/config.js. Attach a request listener over ALL requests carrying a body; record foreign tenantIds, exempting only the usage-analytics settings read (common-masters.AnalyticsProvider) at that state tenant, as in test 2.
 2. Navigate to /configurator/manage/complaints/create.
 3. Wait for networkidle.
 4. Assert at least one tenant-bearing request was observed (non-vacuity guard).
@@ -129,11 +161,13 @@ Carried the same two defects as test 2 and is fixed the same way: it watched onl
   }) => {
     const offending: Array<{ url: string; tenants: string[] }> = [];
     let seen = 0;
+    const stateTenant = await configuredStateTenant();
 
     page.on('request', (req: Request) => {
       const body = req.postData() || '';
       if (!tenantIdsIn(body).length) return;
       seen++;
+      if (isDeploymentAnalyticsRead(body, stateTenant)) return;
       const foreign = foreignTenantIds(body);
       if (foreign.length) offending.push({ url: req.url(), tenants: foreign });
     });

@@ -156,6 +156,32 @@ export async function fetchGlobalConfigs(baseUrl = BASE_URL): Promise<GlobalConf
   };
 }
 
+// ── Configurator config ──────────────────────────────────────────────────────
+
+export interface ConfiguratorConfig {
+  /** The deployment's state tenant: where the Configurator reads deployment-wide settings. */
+  stateTenantId?: string;
+}
+
+/**
+ * Read /configurator/config.js — the runtime config the deployed Configurator
+ * boots from (`window.__CONFIGURATOR_CONFIG__ = { STATE_TENANT_ID: "ke", … }`).
+ * A plain script, not JSON, so the value is lifted with a regex. A 404 (or an
+ * SPA shell served in its place) yields no value rather than a guess.
+ */
+export async function fetchConfiguratorConfig(baseUrl = BASE_URL): Promise<ConfiguratorConfig> {
+  const url = `${baseUrl}/configurator/config.js`;
+  const r = await probeFetch(url);
+  if (r.status === 404) return {};
+  if (!r.ok) {
+    const text = await r.text().catch(() => '');
+    throw new ProbeHttpError(r.status, text, `${url} — HTTP ${r.status}: ${text.slice(0, ERROR_BODY_CHARS)}`);
+  }
+  const src = await r.text();
+  const m = src.match(/STATE_TENANT_ID\s*:\s*["']([^"']*)["']/);
+  return { stateTenantId: m?.[1] || undefined };
+}
+
 // ── tenant display label ─────────────────────────────────────────────────────
 
 /**

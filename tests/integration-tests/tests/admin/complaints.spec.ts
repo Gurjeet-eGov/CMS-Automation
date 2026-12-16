@@ -788,14 +788,11 @@ Steps:
 
 Catches a regression in the citizen-display heuristic — without this badge admins might mistake a mobile string for an actual name.`,
     },
-    tag: ['@area:configurator-manage', '@area:pgr', '@kind:regression', '@layer:ui', '@persona:admin', '@deprecated:digit-3.0'] }, async ({
+    tag: ['@area:configurator-manage', '@area:pgr', '@kind:regression', '@layer:ui', '@persona:admin'] }, async ({
     page,
   }) => {
-    test.skip(
-      true,
-      'Deprecated in DIGIT 3.0: a citizen without a name gets "Citizen" and all-digit names are refused (INVALID_NAME), ' +
-        'so a citizen whose name equals their mobile number can no longer occur.',
-    );
+    // Retired on the DIGIT 3.0 branch (a nameless citizen is "Citizen" there),
+    // live again on 2.20: a new citizen's name is their mobile number.
     const auth = loadAuth();
     const wrappers = await pgrSearch(auth, TENANT, { limit: 100 });
     let target: string | null = null;

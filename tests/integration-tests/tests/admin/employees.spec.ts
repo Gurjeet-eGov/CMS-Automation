@@ -174,19 +174,26 @@ async function softDeleteEmployee(auth: AuthInfo, code: string): Promise<void> {
   const list = (res.Employees as HrmsEmployee[] | undefined) || [];
   if (list.length === 0) return; // already gone
   const emp = list[0];
-  if (emp.isActive === false && emp.employeeStatus === 'INACTIVE') return;
+  // Already deactivated, e.g. by "5. deactivate" through the UI. DIGIT 2.20
+  // leaves employeeStatus EMPLOYED there, so isActive is the signal.
+  if (emp.isActive === false) return;
   emp.employeeStatus = 'INACTIVE';
   emp.isActive = false;
-  emp.deactivationDetails = [
-    {
-      reasonForDeactivation: 'OTHERS',
-      effectiveFrom: Date.now(),
-      orderNo: 'PW-TEARDOWN',
-      typeOfDeactivation: 'OTHERS',
-      tenantId: TENANT_CODE,
-      isActive: true,
-    },
-  ];
+  // HRMS refuses an update that drops earlier deactivation entries
+  // (ERR_HRMS_UPDATE_DEACT_DETAILS_INCOSISTENT), so keep any that exist and add
+  // ours only when there are none.
+  if (!emp.deactivationDetails?.length) {
+    emp.deactivationDetails = [
+      {
+        reasonForDeactivation: 'OTHERS',
+        effectiveFrom: Date.now(),
+        orderNo: 'PW-TEARDOWN',
+        typeOfDeactivation: 'OTHERS',
+        tenantId: TENANT_CODE,
+        isActive: true,
+      },
+    ];
+  }
   (emp as Record<string, unknown>).reActivateEmployee = false;
   await postJson(auth,
     `${HRMS_UPDATE}?tenantId=${TENANT_CODE}`,
@@ -360,14 +367,11 @@ Steps:
 
 Cleanup uses the inline softDeleteEmployee helper because HRMS has no DELETE endpoint and effectiveFrom must be Date.now().`,
     },
-    tag: ['@area:configurator-manage', '@area:hrms', '@kind:happy-path', '@layer:ui', '@persona:admin', '@deprecated:digit-3.0'] }, async ({
+    tag: ['@area:configurator-manage', '@area:hrms', '@kind:happy-path', '@layer:ui', '@persona:admin'] }, async ({
     page,
   }, testInfo) => {
-    test.skip(
-      true,
-      'Deprecated in DIGIT 3.0: HRMS refuses an employee without a current assignment (COMPAT_REFUSED: needs a department and a designation). ' +
-        'Covered by "2b. single create with a current assignment".',
-    );
+    // Retired on the DIGIT 3.0 branch (HRMS there refuses an employee without a
+    // current assignment), live again on 2.20.
     const code = testCode(testInfo, 'EMP_CREATE');
     const uniq = code.split('_').pop() || '00000';
     // Mobile valid for THIS tenant's live MDMS rule (Kenya starts 7/1,

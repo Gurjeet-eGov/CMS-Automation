@@ -235,6 +235,7 @@ Steps:
 3. Look up that serviceCode's department in the profile's complaint-type catalogue.
 4. Filter employees (excluding ADMIN) down to ones holding that department in any HRMS assignment; find the plan's assignee within that set as the anchor (subordinate).
 5. test.skip if fewer than 2 OTHER same-department employees remain — a 2-level chain needs 3 total, and a deployment with only 1 employee per department (bomet's WATER_ENV, for instance) genuinely can't supply one.
+5b. If the subordinate already reports to such an employee, who reports to another, keep that chain (no HRMS change). Otherwise pick supervisors, known logins first.
 6. Call ensureReportingTo(subordinate, supervisor.uuid) — patches via HRMS _update only if not already set.
 7. Same for ensureReportingTo(supervisor, superSupervisor.uuid).
 8. Stash employeeUuid + supervisorUuid; refresh allEmployees so subsequent tests see updated reportingTo.
@@ -329,10 +330,22 @@ If this fails due to insufficient same-department employees, downstream escalati
       return;
     }
 
-    const supervisor = actors[0];
-    const superSupervisor = actors[1];
+    // Keep the reporting chain the deployment already has when it works: the
+    // subordinate's current manager and that manager's manager, both able to
+    // act at PENDINGATLME. Reporting lines are real staff configuration, so
+    // they are rewritten (below) only when no such chain exists.
+    const managerOf = (e: any): string | undefined =>
+      (e?.assignments || []).find((a: any) => a.isCurrentAssignment)?.reportingTo || undefined;
+    const actorByUuid = new Map<string, any>(actors.map((e: any) => [e.uuid, e]));
+    const existingL1 = actorByUuid.get(managerOf(subordinate) ?? '');
+    const existingL2 = existingL1 ? actorByUuid.get(managerOf(existingL1) ?? '') : undefined;
+    const keepChain = Boolean(existingL1 && existingL2 && existingL2.uuid !== existingL1.uuid);
+
+    const supervisor = keepChain ? existingL1 : actors[0];
+    const superSupervisor = keepChain ? existingL2 : actors[1];
     console.log(
-      `Supervisors: ${supervisor.user?.name} (${knownLogins.has(supervisor.uuid) ? 'known login' : 'no login'}), ` +
+      `${keepChain ? 'Existing reporting chain' : 'Building a reporting chain'} — supervisors: ` +
+        `${supervisor.user?.name} (${knownLogins.has(supervisor.uuid) ? 'known login' : 'no login'}), ` +
         `${superSupervisor.user?.name} (${knownLogins.has(superSupervisor.uuid) ? 'known login' : 'no login'})`,
     );
 
