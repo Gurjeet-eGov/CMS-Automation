@@ -79,6 +79,32 @@ export async function apiServiceCode(principal: Principal, srid: string): Promis
   return j?.ServiceWrappers?.[0]?.service?.serviceCode;
 }
 
+/**
+ * serviceCode for many complaints: the same per-complaint PGR _search as
+ * apiServiceCode, run `concurrency` at a time instead of one by one, and
+ * remembered in `cache` (a complaint's type does not change within a test), so
+ * a second call for overlapping rows only looks up the ones not yet seen.
+ * Returns srid → serviceCode for the srids asked for (undefined when PGR
+ * returned nothing for one).
+ */
+export async function apiServiceCodes(
+  principal: Principal,
+  srids: string[],
+  cache: Map<string, string | undefined>,
+  concurrency = 8,
+): Promise<Map<string, string | undefined>> {
+  const todo = [...new Set(srids)].filter((s) => !cache.has(s));
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < todo.length) {
+      const srid = todo[next++];
+      cache.set(srid, await apiServiceCode(principal, srid));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, todo.length) }, worker));
+  return new Map(srids.map((s) => [s, cache.get(s)]));
+}
+
 /** Fetch the full service object (needed as the _update body for workflow transitions). */
 export async function fetchService(principal: Principal, srid: string): Promise<Record<string, unknown>> {
   const j = await fetch(

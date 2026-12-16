@@ -47,7 +47,7 @@ import { BASE_URL, TENANT } from '../utils/env';
 import { getPersona, resolveSeedPlan, serviceCodesFor, type ResolvedPersona } from '../utils/personas';
 import { seedComplaintAsCitizen } from '../utils/seed';
 import {
-  loginEmployeeBrowser, readInboxRows, apiReject, apiServiceCode, showAllInboxRows, type Principal,
+  loginEmployeeBrowser, readInboxRows, apiReject, apiServiceCodes, showAllInboxRows, type Principal,
 } from '../utils/employee-ui';
 
 /** Adapt a personas.ts ResolvedPersona to employee-ui.ts's Principal shape —
@@ -267,9 +267,16 @@ Steps:
     await showAllInboxRows(page);
     const before = await readInboxRows(page);
     expect(before.length).toBeGreaterThan(0);
+    // Each row's type comes from PGR itself, not the inbox. Looked up 8 at a
+    // time and remembered for the narrowed set below: one-by-one lookups of a
+    // full 50-row page, twice, ran past the test's limit on a slow deployment.
+    const typeOf = new Map<string, string | undefined>();
+    const lookupStart = Date.now();
+    const beforeTypes = await apiServiceCodes(admin!, before.map((r) => r.srid), typeOf);
+    console.log(`[inbox-filters] complaint types of ${before.length} rows looked up in ${Date.now() - lookupStart} ms`);
     const countByCode = new Map<string, number>();
     for (const r of before) {
-      const c = await apiServiceCode(admin!, r.srid);
+      const c = beforeTypes.get(r.srid);
       if (c) countByCode.set(c, (countByCode.get(c) || 0) + 1);
     }
     // Most-populated first: the likeliest to still be on-page after filtering.
@@ -335,8 +342,8 @@ Steps:
       await showAllInboxRows(page);
       const rows = await readInboxRows(page);
       if (rows.length === 0) continue;
-      const codes = new Set<string>();
-      for (const r of rows) codes.add((await apiServiceCode(admin!, r.srid)) || '?');
+      const rowTypes = await apiServiceCodes(admin!, rows.map((r) => r.srid), typeOf);
+      const codes = new Set<string>(rows.map((r) => rowTypes.get(r.srid) || '?'));
       expect(codes.size, `all visible rows share one serviceCode (got ${[...codes].join(',')})`).toBe(1);
       matchedCode = [...codes][0];
       expect(matchedCode, 'the narrowed rows are of the type the filter asked for').toBe(requested);
