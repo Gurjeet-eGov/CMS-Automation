@@ -4,9 +4,9 @@ import { BASE_URL } from './env';
 import { readProvisionedCitizen } from './citizen-provision';
 import { citizenSignIn, configuredOtp, identityJson, otpChallenge, resolveTenant, selectContext, surfacePath, type DigitContext } from './identity-bff';
 
-/** sessionStorage read that survives the SPA navigating mid-poll. */
+/** localStorage read that survives the SPA navigating mid-poll. */
 const hasCitizenToken = (page: Page) =>
-  page.evaluate(() => Boolean(sessionStorage.getItem('Citizen.token'))).catch(() => false);
+  page.evaluate(() => Boolean(localStorage.getItem('Citizen.token'))).catch(() => false);
 
 type SessionCookies = Parameters<BrowserContext['addCookies']>[0];
 /**
@@ -39,7 +39,7 @@ export async function citizenLoginViaApi(page: Page, phone?: string, session?: S
   await page.goto(`${BASE_URL}${surfacePath('citizen', 'login')}`, { waitUntil: 'domcontentloaded' });
   await expect.poll(() => hasCitizenToken(page)).toBe(true);
   await expect(page).not.toHaveURL(/\/login(?:[?#]|$)/);
-  const stored = await page.evaluate(() => JSON.parse(sessionStorage.getItem('Citizen.user-info') || '{}'));
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('Citizen.user-info') || '{}'));
   expect(stored.uuid).toBe(context.UserRequest.uuid);
 }
 

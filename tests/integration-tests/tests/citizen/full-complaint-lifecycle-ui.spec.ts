@@ -136,11 +136,11 @@ test.describe.serial('PGR lifecycle — UI only', () => {
   test('1 — citizen logs in via UI with fixed OTP', {
     annotation: {
       type: 'description',
-      description: `Drives the citizen OTP login flow through the actual login form (no API shortcut). Confirms the auto-register-on-first-login behavior works end-to-end: a brand-new phone number can sign in with the mock OTP "123456" and walk straight into the citizen home page with a Citizen.token in sessionStorage.
+      description: `Drives the citizen OTP login flow through the actual login form (no API shortcut). Confirms the auto-register-on-first-login behavior works end-to-end: a brand-new phone number can sign in with the mock OTP "123456" and walk straight into the citizen home page with a Citizen.token in localStorage.
 
 Steps:
 1. citizenOtpLogin(page, CITIZEN_PHONE) — UI helper that drives the phone form, OTP form, and language/city pickers.
-2. Read 'Citizen.token' from sessionStorage; assert it's truthy.
+2. Read localStorage 'Citizen.token'; assert it's truthy.
 3. Set citizenLoggedIn flag, snap screenshot 01-citizen-logged-in.
 
 First link in a 6-step UI lifecycle. Marked test.slow() at the describe level — UI flow with multiple page hydrations.`,
@@ -148,7 +148,7 @@ First link in a 6-step UI lifecycle. Marked test.slow() at the describe level �
     tag: ['@area:pgr', '@kind:lifecycle', '@layer:ui', '@persona:cross'] }, async ({ page }) => {
     await citizenOtpLogin(page, CITIZEN_PHONE);
 
-    const token = await page.evaluate(() => sessionStorage.getItem('Citizen.token'));
+    const token = await page.evaluate(() => localStorage.getItem('Citizen.token'));
     expect(token).toBeTruthy();
     citizenLoggedIn = true;
     await snap(page, '01-citizen-logged-in');
@@ -181,7 +181,7 @@ Long timeout (180s) because of multiple boundary lookups and DOM settles. Catche
 
     // Login again (fresh page context)
     await citizenOtpLogin(page, CITIZEN_PHONE);
-    const token = await page.evaluate(() => sessionStorage.getItem('Citizen.token'));
+    const token = await page.evaluate(() => localStorage.getItem('Citizen.token'));
     expect(token).toBeTruthy();
 
     // Intercept PGR _create to capture serviceRequestId
