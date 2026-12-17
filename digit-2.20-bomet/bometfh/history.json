@@ -1,0 +1,1002 @@
+{
+  "perTest": {
+    "tests/admin/boundary-create.spec.ts:92:creates a root and child with hierarchy-derived relationship fields": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5403 }
+    ],
+    "tests/admin/boundary-hierarchies.spec.ts:120:1. list renders with hierarchy type + levels columns": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1876 }
+    ],
+    "tests/admin/boundary-hierarchies.spec.ts:150:2. UI create happy path — chain of 2 levels shows up in list + API": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3058 }
+    ],
+    "tests/admin/boundary-hierarchies.spec.ts:215:3. show page renders levels in chain order": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3177 }
+    ],
+    "tests/admin/boundary-hierarchies.spec.ts:253:4. duplicate hierarchyType is rejected with DUPLICATE_RECORD": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 440 }
+    ],
+    "tests/admin/boundary-hierarchies.spec.ts:287:5. validation — empty hierarchyType blocks client-side submit": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1742 }
+    ],
+    "tests/admin/boundary-hierarchies.spec.ts:316:6. API response shape — BoundaryHierarchy comes back as an array": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 121 }
+    ],
+    "tests/admin/complaint-form-validators-2026-05-31.spec.ts:67:users + edit + create + validators bidirectional": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 31565 }
+    ],
+    "tests/admin/complaint-types.spec.ts:115:1. list renders with Service Code / Name / Department / SLA / Status columns": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2705 }
+    ],
+    "tests/admin/complaint-types.spec.ts:154:2. create → edit → deactivate round-trip @CMS/93": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 9078 }
+    ],
+    "tests/admin/complaint-types.spec.ts:251:4. department reference filter narrows the list": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 19112 }
+    ],
+    "tests/admin/complaints.spec.ts:1058:13. PENDINGFORASSIGNMENT filter returns the expected queue size": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 15803 }
+    ],
+    "tests/admin/complaints.spec.ts:157:1. file complaint — citizen, locality, required landmark": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5137 }
+    ],
+    "tests/admin/complaints.spec.ts:238:2. edit merges description + workflow ASSIGN in one round-trip": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 8408 }
+    ],
+    "tests/admin/complaints.spec.ts:333:3. workflow dropdown labels are human-readable, not UUIDs": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5739 }
+    ],
+    "tests/admin/complaints.spec.ts:370:4. source select offers only Web/Mobile/WhatsApp": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5986 }
+    ],
+    "tests/admin/complaints.spec.ts:404:5. list footer count matches /pgr-services/v2/request/_count": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 4047 }
+    ],
+    "tests/admin/complaints.spec.ts:442:6. status filter fires as an XHR query param": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 4742 }
+    ],
+    "tests/admin/complaints.spec.ts:506:6b. From-date filter fires as a fromDate XHR query param": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 4901 }
+    ],
+    "tests/admin/complaints.spec.ts:575:7. department filter narrows visible rows": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6467 }
+    ],
+    "tests/admin/complaints.spec.ts:683:8. show page renders address extras and a working geo link": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 12996 }
+    ],
+    "tests/admin/complaints.spec.ts:778:9. mobile-only citizen heuristic shows suffix on Show page": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5265 }
+    ],
+    "tests/admin/complaints.spec.ts:817:10. real pagination — offset-based _search fires with page 2 nav, not client-slice of first 100": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3595 }
+    ],
+    "tests/admin/complaints.spec.ts:882:11. department column renders the readable department name, not a raw code": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5604 }
+    ],
+    "tests/admin/complaints.spec.ts:963:12. edit saves description + workflow in a single _update round-trip": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 8223 }
+    ],
+    "tests/admin/configurator-mdms-fixes-2026-04-29.spec.ts:131:ComplaintHierarchy schema declares keywords / order / parentCode (so ComplaintTypeCreate defaults are safe)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 119 }
+    ],
+    "tests/admin/configurator-mdms-fixes-2026-04-29.spec.ts:162:mdmsCreate REJECTS the same `_isActive` / `id` leak": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 118 }
+    ],
+    "tests/admin/configurator-mdms-fixes-2026-04-29.spec.ts:37:Department create with only schema-allowed fields SUCCEEDS": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 244 }
+    ],
+    "tests/admin/configurator-mdms-fixes-2026-04-29.spec.ts:69:Department update with leaked `_isActive` / `_uniqueIdentifier` / `id` is REJECTED by MDMS": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 362 }
+    ],
+    "tests/admin/configurator-mdms-fixes-2026-04-29.spec.ts:9:Department create REJECTS the legacy `description` field": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1973 }
+    ],
+    "tests/admin/configurator-navigation.spec.ts:126:the home page counts equal the records behind them @CMS/86": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 6138 }
+    ],
+    "tests/admin/configurator-navigation.spec.ts:181:the home page gives copyable links to the employee and citizen apps @EN2.20/037": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2573 }
+    ],
+    "tests/admin/configurator-navigation.spec.ts:81:the left menu reaches every section and each entry opens its page @CMS/78": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6416 }
+    ],
+    "tests/admin/configurator-rca-round-2.spec.ts:18:#476: hardcoded RETIRED/TERMINATED/RESIGNED floor is gone from the served bundle": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1229 }
+    ],
+    "tests/admin/configurator-rca-round-2.spec.ts:35:#483: Gender Types edit renders the active flag as a checkbox, not text": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2372 }
+    ],
+    "tests/admin/departments.spec.ts:201:2. single create → edit → deactivate round-trip @CMS/93": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5661 }
+    ],
+    "tests/admin/departments.spec.ts:296:3. bulk import — happy path creates 5 rows": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3102 }
+    ],
+    "tests/admin/departments.spec.ts:368:4. bulk import — duplicate code rejected client-side": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2094 }
+    ],
+    "tests/admin/departments.spec.ts:430:5a. Show page renders \"Related\" reverse references (complaint-types + employees)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2548 }
+    ],
+    "tests/admin/departments.spec.ts:492:5b. deactivation guard probes designation + employee APIs": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3058 }
+    ],
+    "tests/admin/departments.spec.ts:557:5c. API update round-trip preserves auditDetails on a department": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 401 }
+    ],
+    "tests/admin/departments.spec.ts:608:6. bulk export round-trip — downloaded xlsx parses": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2716 }
+    ],
+    "tests/admin/departments.spec.ts:682:Refresh shows a department created elsewhere without reloading the page @CMS/92": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 4194 }
+    ],
+    "tests/admin/departments.spec.ts:715:paging moves through the departments page by page with the server total @CMS/166": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 4191 }
+    ],
+    "tests/admin/departments.spec.ts:73:1. list renders with header columns and filters narrow to the expected rows": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7683 }
+    ],
+    "tests/admin/departments.spec.ts:775:a saved department can be edited but not deleted, and its code is locked @EN2.20/052": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 18707 }
+    ],
+    "tests/admin/designations.spec.ts:146:2. edit round-trip preserves array shape (add then remove)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7597 }
+    ],
+    "tests/admin/designations.spec.ts:240:4. department filter narrows list to designations referencing that code": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 4139 }
+    ],
+    "tests/admin/designations.spec.ts:312:5. deactivation guard counts dependent records": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3938 }
+    ],
+    "tests/admin/designations.spec.ts:363:5a. department chip input dropdown loads options from mdms": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2058 }
+    ],
+    "tests/admin/designations.spec.ts:393:5b. show page renders department chips for a multi-dept designation": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2153 }
+    ],
+    "tests/admin/designations.spec.ts:428:5c. API soft-delete (isActive=false) removes row from active list": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3300 }
+    ],
+    "tests/admin/designations.spec.ts:478:5d. HRMS probe returns assignments.designation for guard counter": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 160 }
+    ],
+    "tests/admin/designations.spec.ts:518:6. bulk import accepts comma-list department values as array": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2416 }
+    ],
+    "tests/admin/designations.spec.ts:660:a saved designation can be edited but not deleted, and its code is locked @EN2.20/052": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 18458 }
+    ],
+    "tests/admin/designations.spec.ts:92:1. create with multi-department persists as a string[] @CMS/93": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2645 }
+    ],
+    "tests/admin/employee-edit-jurisdiction-and-assignment.spec.ts:173:an admin adds a jurisdiction to a saved employee and removes one @CMS/177": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 22507 }
+    ],
+    "tests/admin/employee-edit-jurisdiction-and-assignment.spec.ts:211:an admin moves a saved employee to another department by making a new assignment current @CMS/177": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 424 }
+    ],
+    "tests/admin/employee-edit-jurisdiction-and-assignment.spec.ts:251:an admin changes a saved employee's mobile number to another that fits the MDMS rule @CMS/142": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 4412 }
+    ],
+    "tests/admin/employee-edit-jurisdiction-and-assignment.spec.ts:281:a saved employee can be edited but not deleted, and its code is locked @EN2.20/052": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3290 }
+    ],
+    "tests/admin/employee-mobile-validator-447.spec.ts:46:valid mobile clears aria-invalid": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 9779 }
+    ],
+    "tests/admin/employee-mobile-validator-447.spec.ts:62:invalid mobile surfaces help text and aria-invalid": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 9061 }
+    ],
+    "tests/admin/employee-mobile-validator-447.spec.ts:78:second valid mobile candidate clears aria-invalid — #674 fallback": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 9945 }
+    ],
+    "tests/admin/employee-mobile-validator-447.spec.ts:97:a leading 0 is accepted alongside the plain number where the MDMS rule allows it @CMS/141": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 1949 }
+    ],
+    "tests/admin/employees.spec.ts:219:1. list renders; search narrows to the matching row; Status filter partitions the list": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 18575 }
+    ],
+    "tests/admin/employees.spec.ts:352:2. single create — happy path derives code + username, employee lands": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5488 }
+    ],
+    "tests/admin/employees.spec.ts:477:2b. single create with a current assignment (department + designation) — DIGIT 3.0": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5614 }
+    ],
+    "tests/admin/employees.spec.ts:551:3. too-short mobile shows inline validation error": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1771 }
+    ],
+    "tests/admin/employees.spec.ts:596:4. edit — DOB round-trips as YYYY-MM-DD (not epoch-ms)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 12470 }
+    ],
+    "tests/admin/employees.spec.ts:686:4a. edit — add GRO role round-trips without JsonMappingException (CCRS#439)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5195 }
+    ],
+    "tests/admin/employees.spec.ts:804:5. deactivate — INACTIVE + deactivation reason applied": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 6104 }
+    ],
+    "tests/admin/employees.spec.ts:902:7. bulk import — 3 valid + 2 invalid rows, create 3 lands": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/admin/hardcoding.spec.ts:145:3. complaint create surface addresses only the configured tenant": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2599 }
+    ],
+    "tests/admin/hardcoding.spec.ts:186:4. localization never falls back to a foreign tenant": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7036 }
+    ],
+    "tests/admin/hardcoding.spec.ts:95:2. employee create surface addresses only the configured tenant": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2868 }
+    ],
+    "tests/admin/localization-modules.spec.ts:110:designation localizations are in rainmaker-common, not rainmaker-common-masters": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 341 }
+    ],
+    "tests/admin/localization-modules.spec.ts:148:rainmaker-common-masters module has no localization data at all": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 118 }
+    ],
+    "tests/admin/localization-modules.spec.ts:168:a department created in the Configurator gets its name in rainmaker-common @CMS/170": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 31214 }
+    ],
+    "tests/admin/localization-modules.spec.ts:71:department localizations are in rainmaker-common, not rainmaker-common-masters": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 642 }
+    ],
+    "tests/admin/localization.spec.ts:145:4. list renders with a usable layout and shows data": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2405 }
+    ],
+    "tests/admin/localization.spec.ts:186:5. inline edit — UI save round-trips via localizationUpsert + cache-bust": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 9539 }
+    ],
+    "tests/admin/localization.spec.ts:278:6. missing locale translation renders em-dash placeholder": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3459 }
+    ],
+    "tests/admin/localization.spec.ts:328:7. module filter narrows rows to the selected module": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 4347 }
+    ],
+    "tests/admin/localization.spec.ts:47:2. upsert + cache-bust round-trip — value lands after bust, not before": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2116 }
+    ],
+    "tests/admin/localization.spec.ts:98:3. _upsert rejects same code on different modules in one batch (DUPLICATE_RECORDS)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 133 }
+    ],
+    "tests/admin/login.spec.ts:23:fresh configurator contains no credential or tenant inputs": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1900 }
+    ],
+    "tests/admin/login.spec.ts:31:hosted credential inputs start empty and declare password autocomplete": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3540 }
+    ],
+    "tests/admin/login.spec.ts:43:Log in starts the password sign-in through identity-bff": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2963 }
+    ],
+    "tests/admin/login.spec.ts:57:only admins get into the Configurator: a GRO and an LME are refused at sign-in @EN2.20/043": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 8121 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:120:all chart canvases render": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 3637 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:153:chart section titles are visible": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 3760 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:185:sidebar has PGR Dashboard nav link": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 3430 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:209:KPI values show numbers": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 3506 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:237:breakdown table with 4 tabs": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 3508 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:53:route and navigation follow the baked feature flag": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3709 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:73:dashboard page loads with heading": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 3546 }
+    ],
+    "tests/admin/pgr-dashboard.spec.ts:94:overview card shows 3 KPI metrics": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 3455 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:112:API: active=true & isActive=true returns the tenant employee list": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 592 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:146:API: workflow business service exposes the 11 PGR states (drives statusMap)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 110 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:188:API: pgr-services SortBy accepts `sla` but rejects unknown literals like `serviceSla`": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1466 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:236:Bundle: open-states constant is present in the served JS": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1107 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:265:API: rainmaker-pgr en_IN has sentence-cased labels for ESCALATE/ASSIGN/etc": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 117 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:299:API: ES_COMMON_TAKE_ACTION resolves to \"Take Action\"": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 118 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:335:API: every COMPLAINT_HIERARCHY.<categoryCode> row is labelled in every advertised locale": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 231 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:426:API: every locale this deployment advertises resolves rainmaker-common rows": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 117 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:458:API: the region-appended mangle of each advertised locale is empty — proves the dataset itself is clean": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 109 }
+    ],
+    "tests/admin/recently-shipped-fixes.spec.ts:481:UI: no UndoToast container is mounted after navigating into the configurator": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3350 }
+    ],
+    "tests/admin/signup-email-link.spec.ts:29:the email link is offered only once first name, last name and email are filled, and the next screen names the address @EN2.20/001": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2055 }
+    ],
+    "tests/admin/tenants.spec.ts:117:4. API shape — search returns records with code / name / city": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 320 }
+    ],
+    "tests/admin/tenants.spec.ts:28:1. list renders expected columns and at least one row": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2251 }
+    ],
+    "tests/admin/tenants.spec.ts:59:3. show page renders Code / Name / City / District for a known tenant": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 85 }
+    ],
+    "tests/admin/theme-applied.spec.ts:21:MDMS ThemeConfig is fetched and applied as CSS variables": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2489 }
+    ],
+    "tests/admin/theme-editor.spec.ts:113:edit page renders the flagship editor (tabs + preview)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2417 }
+    ],
+    "tests/admin/theme-editor.spec.ts:160:editing a brand token updates the preview live": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2684 }
+    ],
+    "tests/admin/theme-editor.spec.ts:229:the header Theme menu switches the Configurator colours and keeps the choice @CMS/90": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 4079 }
+    ],
+    "tests/admin/theme-editor.spec.ts:86:API smoke — ThemeConfig record exists on the expected tenant": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 312 }
+    ],
+    "tests/admin/users.spec.ts:132:1. list renders with profile columns + at least one citizen row": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1863 }
+    ],
+    "tests/admin/users.spec.ts:165:2. create — citizen user lands and is retrievable via API": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2402 }
+    ],
+    "tests/admin/users.spec.ts:253:3. edit — username disabled, name updates round-trip": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3063 }
+    ],
+    "tests/admin/users.spec.ts:361:4. show — profile fields render for a freshly seeded user": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2218 }
+    ],
+    "tests/admin/workflow-action-select-521.spec.ts:23:Edit view exposes a Workflow Action select; ESCALATE present when state=PENDINGATLME": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 8116 }
+    ],
+    "tests/api/api-helpers.spec.ts:108:PGR business service is present": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 138 }
+    ],
+    "tests/api/api-helpers.spec.ts:48:mdms search returns Department schema records": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2322 }
+    ],
+    "tests/api/api-helpers.spec.ts:67:pgr search round-trips a known CLOSEDAFTERRESOLUTION complaint": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1325 }
+    ],
+    "tests/api/api-helpers.spec.ts:90:hrms employee search returns >0 LMEs": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 317 }
+    ],
+    "tests/api/boundary-jurisdiction-496.spec.ts:38:boundary-relationships API returns only the ward subtree": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 3571 }
+    ],
+    "tests/api/enc-key-drift-622.spec.ts:65:ADMIN can oauth/token (post-bootstrap enc-key guard)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1837 }
+    ],
+    "tests/api/enc-key-drift-622.spec.ts:71:a pre-existing seeded employee still authenticates and still decrypts": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2820 }
+    ],
+    "tests/api/filestore-fixes-2026-04-29.spec.ts:33:a valid 1x1 JPEG uploads successfully — CCRS#474": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 244 }
+    ],
+    "tests/api/filestore-fixes-2026-04-29.spec.ts:69:a corrupt JPEG is rejected with a clean error, not a crash": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 157 }
+    ],
+    "tests/api/filestore-fixes-2026-04-29.spec.ts:93:Larger valid JPEG should succeed regardless of fix state (control)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 232 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:158:1 — acquire admin token": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:181:2 — ensure PGR workflow uses only ESCALATE self-loops": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:227:3 — ensure 2-level employee hierarchy (reportingTo) in HRMS": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 10531 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:395:4 — citizen creates complaint": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 726 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:416:5 — admin assigns complaint to specific employee": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1948 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:453:6 — manual ESCALATE level 0→1": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6835 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:510:7 — verify escalation: workflow action + PGR assignee": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2128 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:565:8 — second ESCALATE level 1→2 (skip if no second-level supervisor)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5065 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:633:9 — resolve the escalated complaint": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3696 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:688:10 — citizen creates an unassigned PENDINGFORASSIGNMENT complaint": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 780 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:708:11 — ESCALATE rejects an unassigned complaint": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3658 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:739:12 — cleanup: assign and resolve the unassigned-case complaint": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3602 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:800:13 — auto-escalation: SLA breach triggers scheduler": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:889:14 — audit: PGR workflow config matches the shipped seed": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/api/pgr-escalation.spec.ts:938:14b — DIGIT 3.0 workflow: ESCALATE is a SYSTEM self-loop at PENDINGATLME only": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 116 }
+    ],
+    "tests/api/pgr-lifecycle.spec.ts:172:2 — citizen creates complaint": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 682 }
+    ],
+    "tests/api/pgr-lifecycle.spec.ts:215:3 — admin assigns complaint": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2642 }
+    ],
+    "tests/api/pgr-lifecycle.spec.ts:269:4 — admin resolves complaint": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5874 }
+    ],
+    "tests/api/pgr-lifecycle.spec.ts:305:5 — citizen verifies complaint is resolved": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1119 }
+    ],
+    "tests/api/pgr-lifecycle.spec.ts:351:the GRO assigns a CSR-filed complaint, and its department is stamped on it @CMS/61 @CMS/121": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3659 }
+    ],
+    "tests/api/pgr-lifecycle.spec.ts:390:the GRO rejects a CSR-filed complaint @CMS/61": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3638 }
+    ],
+    "tests/api/pgr-lifecycle.spec.ts:414:a citizen's complaint search returns only complaints they filed @CMS/128": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 4038 }
+    ],
+    "tests/api/pgr-lifecycle.spec.ts:71:1 — acquire admin and citizen tokens": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1136 }
+    ],
+    "tests/api/proxy-coverage.spec.ts:124:all API calls carry JWT through proxy (no 401s after login)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 11924 }
+    ],
+    "tests/api/proxy-coverage.spec.ts:171:MDMS, localization, and access APIs work with JWT auth": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3154 }
+    ],
+    "tests/api/proxy-coverage.spec.ts:296:citizen flow APIs work without authentication": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5220 }
+    ],
+    "tests/api/proxy-coverage.spec.ts:33:all employee flow APIs return valid responses through proxy": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 14708 }
+    ],
+    "tests/citizen/citizen-help-and-faq.spec.ts:24:FAQ page does not render the error fallback": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 9175 }
+    ],
+    "tests/citizen/citizen-help-and-faq.spec.ts:52:How-it-works page does not render the error fallback": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 9120 }
+    ],
+    "tests/citizen/citizen-home-page.spec.ts:122:/pgr-home renders the PGR module home with action links": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 8088 }
+    ],
+    "tests/citizen/citizen-home-page.spec.ts:160:header language pill renders the current locale": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7213 }
+    ],
+    "tests/citizen/citizen-home-page.spec.ts:18:/citizen/ redirects to /citizen/all-services": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5824 }
+    ],
+    "tests/citizen/citizen-home-page.spec.ts:50:/all-services renders CMS title + File a Complaint + My Complaints links": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 8718 }
+    ],
+    "tests/citizen/citizen-landing-dispatch.spec.ts:121:smoke: lands on a usable citizen page": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3065 }
+    ],
+    "tests/citizen/citizen-landing-dispatch.spec.ts:141:dispatch: lands on the branch globalConfigs selects, and that branch works": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2883 }
+    ],
+    "tests/citizen/citizen-logout.spec.ts:5:citizen logout redirects to login page": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5959 }
+    ],
+    "tests/citizen/citizen-otp-login.spec.ts:18:login page renders with mobile input": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2965 }
+    ],
+    "tests/citizen/citizen-otp-login.spec.ts:45:citizen can log in with OTP and reach home page": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5097 }
+    ],
+    "tests/citizen/citizen-profile-page.spec.ts:48:only Name + Gender + Email + photo render (no password/language/mobile/notifications)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 10116 }
+    ],
+    "tests/citizen/citizen-registration.spec.ts:7:fresh phone → OTP → default national-number name → citizen home": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 4588 }
+    ],
+    "tests/citizen/complaint-attachment.spec.ts:45:upload preview renders, then detail page surfaces the same image": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 32555 }
+    ],
+    "tests/citizen/complaint-create-payload-contract.spec.ts:128:the discovered postal pattern is self-consistent with the deployment's own globalConfigs": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 101 }
+    ],
+    "tests/citizen/complaint-create-payload-contract.spec.ts:21:digit-ui bundle declares AddressOne + AddressTwo populators (PR-C re-enabled)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1335 }
+    ],
+    "tests/citizen/complaint-create-payload-contract.spec.ts:47:the deployment postal-code pattern accepts this tenant's valid sample and rejects malformed input": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5 }
+    ],
+    "tests/citizen/complaint-create-payload-contract.spec.ts:67:postal validation is driven by the tenant's own configured rule, not the legacy Indian PIN pattern": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1 }
+    ],
+    "tests/citizen/complaint-detail-page.spec.ts:16:complaint details page loads without crashing for a freshly-filed complaint @ADH/001": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 25481 }
+    ],
+    "tests/citizen/complaint-detail-page.spec.ts:204:the citizen's Complaint Details show the complete address @CMS/72": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 11238 }
+    ],
+    "tests/citizen/complaint-detail-page.spec.ts:237:a description over 600 characters, with a colon, is saved, returned and shown in full @CMS/126 @CMS/184": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 9237 }
+    ],
+    "tests/citizen/complaint-detail-page.spec.ts:96:complaint location section is hidden when absent and supports valid zero-axis coordinates (#1750)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 18081 }
+    ],
+    "tests/citizen/complaint-filed-for-citizen-2640.spec.ts:108:filed before the citizen's first sign-in": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 10825 }
+    ],
+    "tests/citizen/complaint-filed-for-citizen-2640.spec.ts:82:filed after the citizen signed in by OTP": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 17525 }
+    ],
+    "tests/citizen/complaint-timeline-and-rating-display.spec.ts:19:PGR _search returns service.rating + workflow.action=RATE for the rated complaint": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1272 }
+    ],
+    "tests/citizen/complaint-timeline-and-rating-display.spec.ts:46:Localization keys for the timeline rendering are seeded across the deployment locales (rainmaker-common + rainmaker-pgr)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1275 }
+    ],
+    "tests/citizen/complaint-type-dropdown-labels.spec.ts:6:complaint type dropdown shows human-readable translated names": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 14685 }
+    ],
+    "tests/citizen/file-complaint-wizard.spec.ts:259:walks 6 steps + submits + lands on /pgr/response with PGR ID": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 30320 }
+    ],
+    "tests/citizen/file-complaint-wizard.spec.ts:330:no raw localization keys visible at any wizard step": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 27345 }
+    ],
+    "tests/citizen/file-complaint-wizard.spec.ts:382:a photo over 5 MB is refused without uploading it, while a small photo uploads @CMS/51": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 9676 }
+    ],
+    "tests/citizen/file-complaint-wizard.spec.ts:417:each complaint category level opens only after its parent, and its options follow the parent chosen @CMS/59": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 15265 }
+    ],
+    "tests/citizen/full-complaint-lifecycle-ui.spec.ts:136:1 — citizen logs in via UI with fixed OTP": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5283 }
+    ],
+    "tests/citizen/full-complaint-lifecycle-ui.spec.ts:160:2 — citizen creates complaint via UI wizard": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 30446 }
+    ],
+    "tests/citizen/full-complaint-lifecycle-ui.spec.ts:259:3 — admin sees complaint in PGR inbox (UI)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 19752 }
+    ],
+    "tests/citizen/full-complaint-lifecycle-ui.spec.ts:308:4 — admin assigns complaint via UI": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 30240 }
+    ],
+    "tests/citizen/full-complaint-lifecycle-ui.spec.ts:405:5 — admin resolves complaint via UI": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 29410 }
+    ],
+    "tests/citizen/full-complaint-lifecycle-ui.spec.ts:490:6 — citizen sees resolved complaint on complaints page (UI)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 10154 }
+    ],
+    "tests/citizen/login-mobile-input-validation.spec.ts:33:5-digit number shows inline error + helper hint": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3386 }
+    ],
+    "tests/citizen/pgr-home-layout-and-scroll.spec.ts:126:#441 — submit rating without \"What was good?\" boxes does not crash": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 25499 }
+    ],
+    "tests/citizen/pgr-home-layout-and-scroll.spec.ts:22:#421 — landing ServicesSection top padding matches side padding": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5106 }
+    ],
+    "tests/citizen/pgr-home-layout-and-scroll.spec.ts:74:#422 — navigating into Create New Complaint lands at top of page": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5430 }
+    ],
+    "tests/citizen/postal-code-alnum-input.spec.ts:47:postal-code field retains alnum + dash characters instead of stripping them": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 17244 }
+    ],
+    "tests/citizen/postal-code-alnum-input.spec.ts:95:invalid postal code renders the error the tenant's own pattern implies": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 16863 }
+    ],
+    "tests/citizen/profile-photo-save-445.spec.ts:16:upload JPEG photo, _update returns 2xx, no hard reload": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 23720 }
+    ],
+    "tests/citizen/profile-photo-save.spec.ts:24:upload photo, _update returns 2xx, no hard reload": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 24301 }
+    ],
+    "tests/citizen/rate-resolved-complaint.spec.ts:153:rating a resolved complaint closes it, and the rating and comment show in the citizen timeline @CMS/13 @CMS/71": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 28062 }
+    ],
+    "tests/citizen/rate-resolved-complaint.spec.ts:186:rating a rejected complaint closes it @CMS/13": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 21578 }
+    ],
+    "tests/citizen/rate-resolved-complaint.spec.ts:58:rate page renders 5 stars + 4 feedback checkboxes + Comments textarea": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 10128 }
+    ],
+    "tests/citizen/reopen-closed-complaint.spec.ts:50:reopen step 0 renders title + 4 reason radios + Next button": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 10115 }
+    ],
+    "tests/citizen/reopen-window-1252.spec.ts:175:offers REOPEN while still inside the configured window": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6689 }
+    ],
+    "tests/citizen/reopen-window-1252.spec.ts:189:hides REOPEN once the configured window has elapsed": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6628 }
+    ],
+    "tests/citizen/reopen-window-1252.spec.ts:207:defers to the server and keeps REOPEN when REOPENSLA is absent": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7392 }
+    ],
+    "tests/citizen/track-my-complaint.spec.ts:109:Detail URL uses /complaints/:id (PLURAL) — Routes.js export diverges": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 14342 }
+    ],
+    "tests/citizen/track-my-complaint.spec.ts:37:My Complaints list shows the seeded complaint with OPEN badge": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 10233 }
+    ],
+    "tests/citizen/track-my-complaint.spec.ts:68:Detail page renders Summary / Details / Map / Timeline sections": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 9177 }
+    ],
+    "tests/citizen/wizard-pin-and-boundary-cascade.spec.ts:134:the location levels follow the boundary hierarchy, list no duplicates, and Next waits for the leaf @CMS/133 @EN2.20/023": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 21290 }
+    ],
+    "tests/citizen/wizard-pin-and-boundary-cascade.spec.ts:171:a pin dropped on the map is saved with the complaint @CMS/18": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 25962 }
+    ],
+    "tests/citizen/wizard-pin-and-boundary-cascade.spec.ts:31:pin step + locality cascade no longer trap the citizen": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 19646 }
+    ],
+    "tests/employee/change-password-visibility-812.spec.ts:21:Account and security shows a styled password button": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 6304 }
+    ],
+    "tests/employee/confirm-reauth-before-account-action-2645.spec.ts:42:Set or update password asks to confirm, then continues into the action": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 8956 }
+    ],
+    "tests/employee/confirm-reauth-before-account-action-2645.spec.ts:57:Cancel on the confirmation returns to the account page": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7442 }
+    ],
+    "tests/employee/create-complaint-form.spec.ts:102:the mobile number is checked against the MDMS rule while typing @CMS/139 @EN2.20/010": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5164 }
+    ],
+    "tests/employee/create-complaint-form.spec.ts:125:a CSR files a complaint in another department's category through the form @CMS/03 @CMS/60 @CMS/98 @CMS/119 @CMS/135 @CMS/136": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 15748 }
+    ],
+    "tests/employee/create-complaint-form.spec.ts:75:submitting the empty form shows the mobile rule and Required on every mandatory field, and files nothing @CMS/09": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6363 }
+    ],
+    "tests/employee/digit-ui-shell-2026-05-31.spec.ts:50:hosted sign-in + chrome + visible decrypt + inbox honest drives": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 45194 }
+    ],
+    "tests/employee/escalate-action-521.spec.ts:160:PENDINGATLME → Escalate → real ESCALATE transition into the configured target state": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 30684 }
+    ],
+    "tests/employee/escalate-action-521.spec.ts:294:the Escalate popup has comment and attachment fields, and the timeline shows the escalation @CMS/123": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 28899 }
+    ],
+    "tests/employee/escalate-action-521.spec.ts:328:after an escalation, the supervisor resolves the complaint from the employee UI @CMS/125": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 33906 }
+    ],
+    "tests/employee/inbox-filters.spec.ts:196:status filter → only rows in the chosen workflow state @p0 @CMS/25": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 28405 }
+    ],
+    "tests/employee/inbox-filters.spec.ts:246:complaint-type filter → only rows of the chosen serviceCode @p0 @CMS/25": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 61200 }
+    ],
+    "tests/employee/inbox-filters.spec.ts:373:locality filter → only rows in the chosen leaf boundary @p0 @CMS/25": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 28031 }
+    ],
+    "tests/employee/inbox-filters.spec.ts:464:the boundary filter offers only the viewer's jurisdiction, and the subcategory filter only its department's types @CMS/182": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 22026 }
+    ],
+    "tests/employee/inbox-search.spec.ts:108:search by complaint number returns exactly that complaint @p1": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 22097 }
+    ],
+    "tests/employee/inbox-search.spec.ts:119:search by mobile number returns the matching complaint @p1": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 27784 }
+    ],
+    "tests/employee/inbox-search.spec.ts:144:search for a well-formed but non-existent complaint number returns nothing @p1": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 21051 }
+    ],
+    "tests/employee/inbox-search.spec.ts:226:clearing the search brings back the unsearched list @CMS/07": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 26351 }
+    ],
+    "tests/employee/inbox-search.spec.ts:252:searching a mobile number with no complaints returns nothing @CMS/06": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 19635 }
+    ],
+    "tests/employee/inbox-search.spec.ts:275:My Complaints lists only complaints assigned to me; All Complaints lists the others too @CMS/10": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 40370 }
+    ],
+    "tests/employee/inbox-search.spec.ts:324:the pager moves between pages and changes the page size @CMS/11": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 34471 }
+    ],
+    "tests/employee/inbox-search.spec.ts:370:a newly assigned complaint shows its owner and its complaint type's SLA days @CMS/42 @CMS/66": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 29732 }
+    ],
+    "tests/employee/login.spec.ts:148:logout ends the app session, lands on the sign-in page and asks for credentials again @CMS/21 @CMS/144": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 17888 }
+    ],
+    "tests/employee/login.spec.ts:183:after one employee logs out another signs in to their own account, and the first signs in again @CMS/183 @EN2.20/038": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 21134 }
+    ],
+    "tests/employee/login.spec.ts:213:the Privacy Policy on the sign-in page opens the policy text @EN2.20/038": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 15594 }
+    ],
+    "tests/employee/login.spec.ts:59:valid credentials return access token": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1836 }
+    ],
+    "tests/employee/login.spec.ts:67:an unknown login is rejected with a readable message @CMS/148": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 3015 }
+    ],
+    "tests/employee/login.spec.ts:71:a real account with a wrong password is rejected with a readable message @CMS/148": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2531 }
+    ],
+    "tests/employee/login.spec.ts:76:API session injection loads employee home": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 4042 }
+    ],
+    "tests/employee/pgr-details.spec.ts:157:Story 5.1 — details page loads without error (terminal fixture) @p0": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 9533 }
+    ],
+    "tests/employee/pgr-details.spec.ts:168:Story 5.4 — Complaint No. label + value match the SRID @p0": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7695 }
+    ],
+    "tests/employee/pgr-details.spec.ts:175:Story 5.5 — Current Status chip renders localized status text @p0": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7899 }
+    ],
+    "tests/employee/pgr-details.spec.ts:187:Story 5.6 — complaint classification rows render localized values @p1": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7717 }
+    ],
+    "tests/employee/pgr-details.spec.ts:227:Story 5.9 — Filed Date renders in DD/MM/YYYY @p1": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7753 }
+    ],
+    "tests/employee/pgr-details.spec.ts:234:Story 5.16 — Complaint Timeline section renders with checkpoint rows @p0": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7734 }
+    ],
+    "tests/employee/pgr-details.spec.ts:249:Story 5.18 — timeline actor name is clean (no role-list concat) — #524": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7795 }
+    ],
+    "tests/employee/pgr-details.spec.ts:269:Story 5.24a — Take Action HIDDEN on terminal-state complaint @p1": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 8339 }
+    ],
+    "tests/employee/pgr-details.spec.ts:284:Story 5.24b — Take Action VISIBLE on non-terminal complaint @p0": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7825 }
+    ],
+    "tests/employee/pgr-details.spec.ts:304:Story 5.location — optional coordinates hide/show the complete location card (#1750)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 18667 }
+    ],
+    "tests/employee/pgr-details.spec.ts:356:Story 5.description — a description with a colon shows in full @ADH/001": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 9240 }
+    ],
+    "tests/employee/pgr-details.spec.ts:440:Story 5.boundary — every boundary level, the landmark and the description show on employee details @CMS/05 @CMS/44": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 8837 }
+    ],
+    "tests/employee/pgr-details.spec.ts:483:Story 5.attachments — the citizen's photo shows in Attachments for the GRO, the LME and the CSR @CMS/17": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 67980 }
+    ],
+    "tests/employee/pgr-details.spec.ts:527:Story 5.reopen-photo — the photo a citizen attaches on reopen shows in the timeline @CMS/16": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 26826 }
+    ],
+    "tests/employee/pgr-details.spec.ts:560:Story 5.actors — each timeline entry names the user who took that action @CMS/137": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 26733 }
+    ],
+    "tests/employee/pgr-fixes-2026-04-29.spec.ts:32:PGR_LME-only role filter returns LMEs (not all-of-HRMS)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 184 }
+    ],
+    "tests/employee/pgr-fixes-2026-04-29.spec.ts:53:REJECTED state advertises a non-empty rejection-reason mdms list": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 158 }
+    ],
+    "tests/employee/pgr-fixes-2026-04-29.spec.ts:6:PGR business service: PENDINGFORASSIGNMENT.ASSIGN forward-state is PENDINGATLME, not a self-loop": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2191 }
+    ],
+    "tests/employee/pgr-inbox-sort-922.spec.ts:169:clicking Locality sorts ascending server-side, by the raw code, with no page error @p0": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 92098 }
+    ],
+    "tests/employee/pgr-inbox-sort-922.spec.ts:190:clicking Locality again toggles to descending, in both the request and the row order @p0": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 93674 }
+    ],
+    "tests/employee/pgr-inbox-sort-922.spec.ts:208:the sort icon toggles direction across repeated clicks, instead of staying on one arrow @p0": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 42714 }
+    ],
+    "tests/employee/pgr-inbox-sort-922.spec.ts:234:\"Current Owner\" has no sort affordance — pgr-services has no sort-by equivalent for it @p0": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 23217 }
+    ],
+    "tests/employee/pgr-inbox-sort-922.spec.ts:264:clicking SLA sorts all records server-side both ways, and a status filter keeps the sort @CMS/120": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 44618 }
+    ],
+    "tests/employee/profile-validation-config-445.spec.ts:31:post-auth UserProfile mount + onChange do not throw": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 11311 }
+    ],
+    "tests/employee/profile.spec.ts:35:mobile prefix chip renders the tenant dial code (not hardcoded +91)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 4869 }
+    ],
+    "tests/employee/reopen-limit-925.spec.ts:188:blocks reopen and shows a toast once the configured window has elapsed": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6726 }
+    ],
+    "tests/employee/reopen-limit-925.spec.ts:209:allows reopen while still inside the configured window": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6784 }
+    ],
+    "tests/employee/sidebar.spec.ts:126:HRMS + Workbench are absent from the employee shell": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6316 }
+    ],
+    "tests/employee/sidebar.spec.ts:177:sidebar drops modules listed in EMPLOYEE_MODULE_DENYLIST": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6309 }
+    ],
+    "tests/employee/sidebar.spec.ts:267:the CSR menu offers filing a complaint and searching complaints @CMS/01": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6329 }
+    ],
+    "tests/employee/supervisor-dashboard.spec.ts:105:each KPI card shows the value the analytics query returned for it @CMS/101": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7073 }
+    ],
+    "tests/employee/supervisor-dashboard.spec.ts:155:a layout change is still there after a refresh, and Reset brings the default back @CMS/103": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 16624 }
+    ],
+    "tests/employee/supervisor-dashboard.spec.ts:60:the dashboard opens inside the employee app for a GRO, and an employee without the role gets neither the card nor the page @CMS/100": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 17260 }
+    ],
+    "tests/employee/workflow-lifecycle-ui.spec.ts:103:ASSIGN (GRO) → PENDINGATLME, then RESOLVE (LME) → RESOLVED @p0": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 48926 }
+    ],
+    "tests/employee/workflow-lifecycle-ui.spec.ts:180:Assign can't be submitted without an employee; the complaint stays unassigned @CMS/127": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 25469 }
+    ],
+    "tests/employee/workflow-lifecycle-ui.spec.ts:234:the LME can Request Re-assign an assigned complaint; it moves to PENDINGFORREASSIGNMENT @CMS/37 @CMS/47": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 24738 }
+    ],
+    "tests/employee/workflow-lifecycle-ui.spec.ts:356:the CSR's Reopen popup lists only GRO employees @CMS/65": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 28981 }
+    ],
+    "tests/employee/workflow-lifecycle-ui.spec.ts:438:the GRO's Assign popup lists only resolvers of the complaint's department @CMS/08": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 17356 }
+    ],
+    "tests/employee/workflow-lifecycle-ui.spec.ts:486:the LME's Re-assign popup lists only GROs @CMS/64": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 20891 }
+    ],
+    "tests/employee/workflow-reject-ui.spec.ts:100:REJECT (GRO) with a rejection reason → REJECTED, reason on timeline @p0": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 25169 }
+    ],
+    "tests/employee/workflow-reject-ui.spec.ts:176:the Reject popup offers rejection reasons and a comment, no assignee @CMS/63": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 15260 }
+    ],
+    "tests/employee/workflow-reject-ui.spec.ts:212:a rejected complaint's timeline names the GRO who rejected it @CMS/22": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 14516 }
+    ],
+    "tests/employee/working-context-jurisdiction.spec.ts:45:jurisdiction shows the boundary name, not its code, on the employee home page": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5998 }
+    ],
+    "tests/keycloak/kc-api.spec.ts:11:OIDC discovery: issuer includes the /auth prefix (frontendUrl regression)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 111 }
+    ],
+    "tests/keycloak/kc-api.spec.ts:17:OIDC discovery: every endpoint URL lives under the issuer origin + /auth prefix": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "failed", "durationMs": 112 }
+    ],
+    "tests/keycloak/kc-api.spec.ts:24:Hosted sign-in and _select mint an EMPLOYEE DIGIT context": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1865 }
+    ],
+    "tests/keycloak/kc-api.spec.ts:36:Selected DIGIT token round-trips directly to MDMS": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 483 }
+    ],
+    "tests/keycloak/kc-api.spec.ts:47:BFF authorize owns PKCE and the configured Google IdP hint": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 118 }
+    ],
+    "tests/keycloak/kc-api.spec.ts:72:the employee password sign-in sends the user to Keycloak with the code flow and PKCE S256 @CMS/143": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 111 }
+    ],
+    "tests/keycloak/kc-api.spec.ts:98:an employee who signs in to the citizen app with their mobile number gets a separate citizen account @EN2.20/044": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 4810 }
+    ],
+    "tests/keycloak/kc-ui.spec.ts:18:Google entry uses BFF authorize and server-owned PKCE": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 147 }
+    ],
+    "tests/keycloak/kc-ui.spec.ts:34:Configurator login page shows no Google button when Google is not a sign-in method": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 136 }
+    ],
+    "tests/keycloak/kc-ui.spec.ts:9:mobile + OTP authenticates through BFF and reaches the citizen home": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 4658 }
+    ],
+    "tests/keycloak/lost-sign-in-restart-2644.spec.ts:56:\"Start sign-in again\" leads to the workspace sign-in": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 14 }
+    ],
+    "tests/lifecycle/pgr-sla-auto-escalate.spec.ts:109:1 — acquire admin token": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1 }
+    ],
+    "tests/lifecycle/pgr-sla-auto-escalate.spec.ts:126:2 — verify ESCALATE allows SYSTEM role on PENDINGATLME": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 402 }
+    ],
+    "tests/lifecycle/pgr-sla-auto-escalate.spec.ts:149:3 — verify HRMS reportingTo chain has at least one link": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 388 }
+    ],
+    "tests/lifecycle/pgr-sla-auto-escalate.spec.ts:175:4 — auto-escalation: scheduler fires within ~120 s of SLA breach": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 0 }
+    ],
+    "tests/onboarding-real/workspace-lifecycle.spec.ts:18:signup -> workspace DONE -> complaint lifecycle -> member removal on a fresh tenant @EN2.20/001 @EN2.20/007 @EN2.20/012 @EN2.20/013 @EN2.20/021 @EN2.20/025 @EN2.20/028 @EN2.20/029 @EN2.20/031 @EN2.20/033 @EN2.20/037 @EN2.20/038": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 2 }
+    ],
+    "tests/smoke/auth.spec.ts:5:login returns token": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 2112 }
+    ],
+    "tests/smoke/deployment-profile.spec.ts:30:deployment profile describes the deployment under test": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6 }
+    ],
+    "tests/smoke/deployment-profile.spec.ts:74:deployment profile is non-empty": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6 }
+    ],
+    "tests/smoke/deployment-profile.spec.ts:85:deployment meets its declared expectations": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1 }
+    ],
+    "tests/specs/configurator/employee-create.spec.ts:17:no Username input field exists (#460)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5267 }
+    ],
+    "tests/specs/configurator/employee-create.spec.ts:49:assignment without dept/designation shows validation error (#458)": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6267 }
+    ],
+    "tests/specs/configurator/employee-create.spec.ts:90:form has all expected sections": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5727 }
+    ],
+    "tests/specs/configurator/employee-edit.spec.ts:16:employee list loads": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5818 }
+    ],
+    "tests/specs/configurator/employee-edit.spec.ts:39:edit employee preserves assignments and jurisdictions": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 15380 }
+    ],
+    "tests/specs/configurator/onboarding-employee-single-department.spec.ts:20:Add shows a single Department select and saves exactly one assignment": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "skipped", "durationMs": 21868 }
+    ],
+    "tests/specs/configurator/user-create.spec.ts:105:submit with invalid mobile shows format error": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6214 }
+    ],
+    "tests/specs/configurator/user-create.spec.ts:144:valid tenant mobile does not show validation error": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5918 }
+    ],
+    "tests/specs/configurator/user-create.spec.ts:45:mobile field shows tenant help text": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5060 }
+    ],
+    "tests/specs/configurator/user-create.spec.ts:70:mobile field is required — form stays on create page": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7394 }
+    ],
+    "tests/specs/pgr-geo-location-contract.spec.ts:9:distinguishes missing/legacy coordinates from valid zero-axis points": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 7 }
+    ],
+    "tests/specs/pgr-postal-code.spec.ts:214:postal code field is not required — form proceeds without it": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5371 }
+    ],
+    "tests/specs/pgr-postal-code.spec.ts:241:valid postal code (deployment format) is accepted": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5852 }
+    ],
+    "tests/specs/pgr-postal-code.spec.ts:284:postal error shows in real time while typing, without submit": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6262 }
+    ],
+    "tests/specs/pgr-postal-code.spec.ts:330:invalid postal code (6 digits / Indian format) is rejected": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 5890 }
+    ],
+    "tests/specs/pgr-postal-code.spec.ts:367:invalid postal code (short / 3 digits) is rejected": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 6423 }
+    ],
+    "tests/specs/verify-mobile-validation.spec.ts:6:mobile validation reflects the deployment MDMS rule": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 11254 }
+    ],
+    "tests/utils/citizen-provision.spec.ts:13:provisionFreshCitizen returns identity matching MDMS rule + working token": [
+      { "runId": "2026-12-17_0920_5ee03ea1", "status": "passed", "durationMs": 1847 }
+    ]
+  },
+  "runs": [
+    {
+      "id": "2026-12-17_0920_5ee03ea1",
+      "startedAt": "2026-12-17T09:20:19.279Z",
+      "durationMs": 3360707.819,
+      "passed": 285,
+      "failed": 21,
+      "skipped": 20,
+      "timedOut": 0,
+      "notRun": 0,
+      "excluded": 20,
+      "total": 326,
+      "cutShort": null,
+      "hasReport": true,
+      "runLimit": 5,
+      "sha": "5ee03ea1bcf9f7a41bfe2083e20f3019ee85f94b",
+      "branch": "digit-2.20-bomet",
+      "baseUrl": "https://bometfeedbackhub.digit.org"
+    }
+  ]
+}
