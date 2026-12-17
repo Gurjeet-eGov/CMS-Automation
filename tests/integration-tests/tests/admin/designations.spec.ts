@@ -89,7 +89,7 @@ test.afterAll(async () => {
 });
 
 test.describe('manage/designations', () => {
-  test('1. create with multi-department persists as a string[]', {
+  test('1. create with multi-department persists as a string[] @CMS/93', {
     annotation: {
       type: 'description',
       description: `Catches the pre-PR-5 regression: when only one department was selected on a Designation, data.department was collapsed to a bare string instead of a single-element array. This test creates a designation via UI with TWO departments and asserts MDMS stores it as exactly ["DEPT_A","DEPT_B"].
@@ -121,8 +121,12 @@ Three departments seeded in beforeAll (DEPT_A/B/C) keep this test independent of
     // Add two department chips via the combobox.
     await pickDepartmentChips(page, [DEPT_A, DEPT_B]);
 
+    // CMS/93: a notification naming the new designation confirms the create
+    // (matched on the name, not on wording that follows the UI language).
+    const createdToast = page.locator('ol > li').filter({ hasText: `PW Multi ${code}` }).first();
     await Promise.all([
       page.waitForURL(LIST_PATH, { timeout: 30_000 }),
+      createdToast.waitFor({ state: 'visible', timeout: 15_000 }),
       page.getByRole('button', { name: /^Create$/ }).click(),
     ]);
 
@@ -651,3 +655,46 @@ async function buildDesignationXlsx(
 // Silence unused import warnings for AuthInfo / MdmsRecord which surface
 // when the file is read in isolation but matter for type stability.
 export type _Reexport = AuthInfo | MdmsRecord;
+
+test.describe('manage/designations — record protection', () => {
+  test('a saved designation can be edited but not deleted, and its code is locked @EN2.20/052', {
+    annotation: {
+      type: 'description',
+      description: `EN2.20/052: saved designations can't be deleted; their unique code can't be edited, while their other values can.
+
+Steps:
+1. Create a scratch designation (in a seeded scratch department) through the MDMS API, then find it in the list.
+2. The list row offers no Delete action (soft check, so the rest still runs).
+3. Its Show page offers Edit and no Delete.
+4. On Edit, the Code field is disabled and the Name field is editable.`,
+    },
+    tag: ['@persona:admin', '@area:configurator-manage', '@layer:ui', '@kind:functional'],
+  }, async ({ page }, testInfo) => {
+    const auth = loadAuth();
+    const code = testCode(testInfo, 'DESIG_NODEL');
+    createdDesigCodes.add(code);
+    await mdmsCreate(auth, TENANT_CODE, DESIG_SCHEMA, code, {
+      code, name: `PW NoDelete ${code}`, active: true, department: [DEPT_A], description: 'record protection check',
+    });
+
+    await page.goto(LIST_PATH);
+    await page.locator('#main-content').getByPlaceholder(/search/i).first().fill(code);
+    const row = page.getByRole('row').filter({ hasText: code });
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await expect.soft(
+      row.getByRole('button', { name: /delete/i }),
+      'a saved designation must not offer Delete in the list',
+    ).toHaveCount(0);
+
+    await row.getByRole('cell').first().click();
+    await expect(page).toHaveURL(new RegExp(`/designations/${code}/show`));
+    const edit = page.getByRole('button', { name: /^Edit$/i });
+    await expect(edit).toBeVisible();
+    await expect(page.locator('#main-content').getByRole('button', { name: /delete/i })).toHaveCount(0);
+
+    await edit.click();
+    await expect(page.locator('input[name="code"]')).toBeDisabled();
+    await expect(page.locator('input[name="code"]')).toHaveValue(code);
+    await expect(page.locator('input[name="name"]')).toBeEditable();
+  });
+});

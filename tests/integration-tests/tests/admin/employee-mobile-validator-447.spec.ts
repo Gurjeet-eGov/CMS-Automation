@@ -93,4 +93,29 @@ test.describe('admin employee create — mobile validator (MDMS rule) #447 #674'
       page.locator('[role="alert"]').filter({ hasText: helpTextRe }),
     ).toHaveCount(0);
   });
+
+  test('a leading 0 is accepted alongside the plain number where the MDMS rule allows it @CMS/141', {
+    annotation: {
+      type: 'description',
+      description: `CMS/141: where the tenant's MDMS mobile rule allows a trunk prefix, a number typed with a leading 0 and the same number without it are both accepted.
+
+Steps:
+1. Build a valid number from the MDMS rule. If the rule does not match that number with a leading 0, skip: the tenant has no trunk-prefix format.
+2. Type the number with the leading 0: the field is not marked invalid.
+3. Type it without the 0: the field is not marked invalid.`,
+    },
+    tag: ['@persona:admin', '@area:configurator-manage', '@area:hrms', '@layer:ui', '@kind:edge-case'],
+  }, async ({ page }) => {
+    const valid = generateValidMobile(mobileRule);
+    test.skip(
+      !new RegExp(mobileRule.pattern).test(`0${valid}`),
+      `${TENANT}'s MDMS mobile rule ${mobileRule.pattern} does not allow a leading 0, so there is no trunk-prefix format to accept`,
+    );
+    const input = page.locator(MOBILE_INPUT);
+    for (const number of [`0${valid}`, valid]) {
+      await input.fill(number);
+      await input.blur();
+      await expect(input, `${number.length}-digit entry should be accepted`).not.toHaveAttribute('aria-invalid', 'true');
+    }
+  });
 });

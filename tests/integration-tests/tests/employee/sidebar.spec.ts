@@ -33,6 +33,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { BASE_URL, TENANT, ROOT_TENANT, ADMIN_USER, ADMIN_PASS, LOCALES } from '../utils/env';
 import { loginViaApi } from '../utils/auth';
 import { surfacePath } from '../utils/identity-bff';
+import { getPersona } from '../utils/personas';
 
 
 // The tenant comes from the URL slug since #1999; tenantless /digit-ui/... 404s.
@@ -259,5 +260,42 @@ Revert the isDeniedModule filter and step 4's first half still passes while the 
       labels.filter({ hasText: DENIED_LABEL }),
       `CCRS#446 — an action under denylisted root "${deniedRoot}" must be filtered out of the employee sidebar`,
     ).toHaveCount(0);
+  });
+});
+
+test.describe('employee menu by role', () => {
+  test('the CSR menu offers filing a complaint and searching complaints @CMS/01', {
+    annotation: {
+      type: 'description',
+      description: `CMS/01: a CSR can navigate from the left menu, which offers creating a complaint and searching complaints.
+
+Steps:
+1. Inject the CSR persona's session and open the employee home.
+2. Expand the sidebar: it lists entries (control).
+3. Click each entry in turn and note the page it opens: one opens the create-complaint form, one opens the complaint inbox (search).
+Pages are matched by path, not by label, so the check holds in every language.`,
+    },
+    tag: ['@persona:employee', '@area:pgr', '@layer:ui', '@kind:functional'],
+  }, async ({ page }) => {
+    const csr = await getPersona('csr');
+    expect(csr.roles, 'the csr persona must hold CSR').toContain('CSR');
+    await loginViaApi(page, { tenant: TENANT, username: csr.username, password: csr.password });
+    const home = `${BASE_URL}${employeeHome()}`;
+    await page.goto(home, { waitUntil: 'domcontentloaded' });
+    await openSidebarDrawer(page);
+    const labels = (await page.locator(SIDEBAR_ITEM_LABEL).allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+    expect(labels.length, 'the CSR sidebar lists entries').toBeGreaterThan(1);
+
+    const reached: string[] = [];
+    for (const label of labels) {
+      await page.goto(home, { waitUntil: 'domcontentloaded' });
+      await openSidebarDrawer(page);
+      const before = page.url();
+      await page.locator(SIDEBAR_ITEM_LABEL).filter({ hasText: label }).first().click();
+      await page.waitForURL((u) => u.toString() !== before, { timeout: 10_000 }).catch(() => {});
+      reached.push(new URL(page.url()).pathname);
+    }
+    expect(reached.filter((p) => /\/pgr\/create-complaint/.test(p)), `menu pages: ${reached.join(', ')}`).not.toEqual([]);
+    expect(reached.filter((p) => /\/pgr\/inbox/.test(p)), `menu pages: ${reached.join(', ')}`).not.toEqual([]);
   });
 });

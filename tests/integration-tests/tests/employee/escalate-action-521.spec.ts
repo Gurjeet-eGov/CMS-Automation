@@ -27,9 +27,9 @@ import { tenantSlug } from '../utils/identity-bff';
  */
 import { test, expect, type Page } from '@playwright/test';
 import { requires, isPresent } from '../utils/capabilities';
-import { getPersona, resolveSeedPlan } from '../utils/personas';
+import { getPersona, resolveSeedPlan, candidateCredentials } from '../utils/personas';
 import { seedComplaintAsCitizen, driveToPendingAtLme } from '../utils/seed';
-import { loginEmployeeBrowser, getPrincipal, apiStatus, type Principal } from '../utils/employee-ui';
+import { loginEmployeeBrowser, getPrincipal, apiStatus, fetchService, takeAction, type Principal } from '../utils/employee-ui';
 import { BASE_URL, TENANT } from '../utils/env';
 
 const CAPABILITY = 'workflow.pgr.actions.ESCALATE' as const;
@@ -256,5 +256,119 @@ test.describe('employee — manual Escalate action #521', () => {
     await expect
       .poll(async () => apiStatus(reader!, COMPLAINT_ID), { timeout: 25_000, intervals: [1500] })
       .toBe(escalateTarget);
+  });
+});
+
+/**
+ * Manual cases CMS/123 and CMS/125. Each test seeds its own complaint at
+ * PENDINGATLME through the API, assigned to the seed plan's assignee (the one
+ * beforeAll checked has a reportingTo manager).
+ */
+test.describe('employee Escalate popup and the supervisor finishing the workflow', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  /** The latest workflow step recorded for `srid`. */
+  async function latestStep(token: string, srid: string): Promise<any | null> {
+    const j: any = await fetch(
+      `${BASE_URL}/egov-workflow-v2/egov-wf/process/_search?businessIds=${encodeURIComponent(srid)}&tenantId=${encodeURIComponent(TENANT)}&history=true`,
+      { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ RequestInfo: { apiId: 'Rainmaker', authToken: token } }) },
+    ).then((r) => r.json());
+    return (j.ProcessInstances ?? [])[0] ?? null;
+  }
+
+  async function seedAtLme(label: string): Promise<string> {
+    const plan = await resolveSeedPlan();
+    if ('error' in plan) throw new Error(plan.error);
+    const { srid } = await seedComplaintAsCitizen({ description: `${label} ${new Date().toISOString()}` });
+    await driveToPendingAtLme(srid, plan.assigneeUuid);
+    return srid;
+  }
+
+  async function openAs(page: Page, username: string, password: string, srid: string): Promise<void> {
+    expect(await loginEmployeeBrowser(page, username, password), `digit-ui login failed for ${username}`).toBeTruthy();
+    await page.goto(`${BASE_URL}/${tenantSlug()}/digit-ui/employee/pgr/complaint-details/${srid}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.locator('.digit-viewcard-field-pair, .v2-pgr-details').first().waitFor({ state: 'visible', timeout: 30_000 });
+    await page.waitForTimeout(3_000);
+  }
+
+  test('the Escalate popup has comment and attachment fields, and the timeline shows the escalation @CMS/123', {
+    tag: ['@persona:employee', '@area:pgr', '@layer:ui', '@kind:regression'],
+    annotation: {
+      type: 'description',
+      description: [
+        'CMS/123: Escalate is listed under Take Action, its popup has comment and attachment fields, and the status and timeline update on submission.',
+        'Steps:',
+        '1. Seed a complaint at PENDINGATLME through the API.',
+        '2. As the LME, open Take Action → Escalate: a comment box and a file input are present.',
+        '3. Submit with a unique comment; the workflow records ESCALATE with that comment.',
+        '4. Reload: a timeline checkpoint shows the comment.',
+      ].join('\n'),
+    },
+  }, async ({ page }) => {
+    requires(test, CAPABILITY, 'employee escalate popup');
+    test.skip(!!seedSkipReason, seedSkipReason);
+    const srid = await seedAtLme('cms-123 escalate');
+    const lme = await getPersona('lme');
+    await openAs(page, lme.username, lme.password, srid);
+    await takeAction(page, /^Escalate$/i);
+    const commentBox = page.locator('textarea').first();
+    await expect(commentBox, 'the Escalate popup has a comment box').toBeVisible({ timeout: 10_000 });
+    expect.soft(await page.locator('input[type="file"]').count(), 'the Escalate popup has an attachment (file) field').toBeGreaterThan(0);
+
+    const comment = `UI-ESCALATE ${Date.now()}`;
+    await commentBox.fill(comment);
+    await page.getByRole('button', { name: /^SUBMIT$|^Submit$/ }).first().click();
+    await expect.poll(async () => (await latestStep(lme.token, srid))?.action, { timeout: 25_000, intervals: [1500] }).toBe('ESCALATE');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(/Complaint Timeline|CS_COMPLAINT_DETAILS_COMPLAINT_TIMELINE/i).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.timeline-subelements').filter({ hasText: comment }), 'the timeline shows the escalation comment').toHaveCount(1);
+  });
+
+  test('after an escalation, the supervisor resolves the complaint from the employee UI @CMS/125', {
+    tag: ['@persona:employee', '@area:pgr', '@layer:ui', '@kind:lifecycle'],
+    annotation: {
+      type: 'description',
+      description: [
+        'CMS/125: once a complaint is escalated, the supervisor can complete the workflow from their UI.',
+        'Steps:',
+        '1. Seed a complaint at PENDINGATLME and ESCALATE it through the API as the LME.',
+        '2. Find the new holder (the workflow\'s assignee) among the logins the suite knows (env users and PERSONA_CANDIDATES).',
+        '3. As that supervisor, open Take Action → Resolve, comment and submit.',
+        '4. Assert PGR _search shows RESOLVED.',
+      ].join('\n'),
+    },
+  }, async ({ page }) => {
+    requires(test, CAPABILITY, 'supervisor completes the workflow');
+    test.skip(!!seedSkipReason, seedSkipReason);
+    const srid = await seedAtLme('cms-125 supervisor');
+    const lme = await getPersona('lme');
+    const holder = (await getPrincipal(lme.username, lme.password))!;
+    const service = await fetchService(holder, srid);
+    const r = await fetch(`${BASE_URL}/pgr-services/v2/request/_update?tenantId=${encodeURIComponent(TENANT)}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${holder.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ RequestInfo: { apiId: 'Rainmaker', authToken: holder.token, userInfo: holder.userInfo }, service, workflow: { action: 'ESCALATE', comments: 'CMS/125 escalate' } }),
+    });
+    expect(r.ok, `ESCALATE ${srid} as ${lme.username}: HTTP ${r.status} ${r.ok ? '' : (await r.text()).slice(0, 300)}`).toBe(true);
+
+    const latest = await latestStep(lme.token, srid);
+    expect(latest?.action, 'the latest workflow step is the ESCALATE').toBe('ESCALATE');
+    const supervisorUuid = latest?.assignes?.[0]?.uuid;
+    expect(supervisorUuid, 'the escalation assigned the complaint to a supervisor').toBeTruthy();
+    expect(supervisorUuid, 'the supervisor is not the LME who escalated').not.toBe(holder.userInfo?.uuid);
+    let supervisor: { username: string; password: string } | null = null;
+    for (const c of candidateCredentials()) {
+      const p = await getPrincipal(c.username, c.password);
+      if ((p?.userInfo as { uuid?: string } | undefined)?.uuid === supervisorUuid) { supervisor = c; break; }
+    }
+    test.skip(!supervisor, `the supervisor ${supervisorUuid} on ${TENANT} is not a login the suite knows: add it to PERSONA_CANDIDATES`);
+
+    await openAs(page, supervisor!.username, supervisor!.password, srid);
+    await takeAction(page, /^resolve$/i);
+    await expect(page.locator('textarea').first(), 'the Resolve popup opens for the supervisor').toBeVisible({ timeout: 10_000 });
+    await page.locator('textarea').first().fill(`UI-SUPERVISOR-RESOLVE ${Date.now()}`);
+    await page.getByRole('button', { name: /^SUBMIT$|^Submit$/ }).first().click();
+    await expect.poll(async () => apiStatus(holder, srid), { timeout: 25_000, intervals: [1500] }).toBe('RESOLVED');
   });
 });

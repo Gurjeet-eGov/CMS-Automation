@@ -198,14 +198,14 @@ Prior version was vacuous: expect(filteredCount).toBeLessThanOrEqual(initialCoun
     await expect(rowsMarkedActive).toHaveCount(0);
   });
 
-  test('2. single create → edit → deactivate round-trip', {
+  test('2. single create → edit → deactivate round-trip @CMS/93', {
     annotation: {
       type: 'description',
       description: `Drives a full UI lifecycle on a Department record: create → show → edit name → deactivate (with DeactivationGuard banner check) → confirm row appears under the Inactive status filter. Catches regressions in any of the four CRUD-ish surfaces in one walk. The Department schema only allows {code, name, active} (additionalProperties:false), so the form has no Description field — the edit round-trip mutates the name instead.
 
 Steps:
 1. Generate a unique code + name; track for cleanup.
-2. Create: navigate to /create; fill Name + Code (force PW_ value); click Create; wait for navigation back to LIST_PATH.
+2. Create: navigate to /create; fill Name + Code (force PW_ value); click Create; wait for navigation back to LIST_PATH and for a notification naming the new department (CMS/93).
 3. Verify in list: search for code, click matching row.
 4. Show: assert the created name is visible.
 5. Edit: click Edit; change Name to "<name> edited"; Save; assert new name is visible.
@@ -230,8 +230,12 @@ Guard banner check is loose because exact wording depends on dependency type and
     // No Description field — the Department schema only allows {code, name,
     // active} (additionalProperties:false), so the form dropped it.
 
+    // CMS/93: a notification confirms the create. It is matched on the record's
+    // name, not on its wording, which follows the UI language.
+    const createdToast = page.locator('ol > li').filter({ hasText: name }).first();
     await Promise.all([
       page.waitForURL(LIST_PATH, { timeout: 30_000 }),
+      createdToast.waitFor({ state: 'visible', timeout: 15_000 }),
       page.getByRole('button', { name: /^Create$/ }).click(),
     ]);
 
@@ -673,3 +677,137 @@ async function searchByCodes(
     limit: codes.length + 5,
   });
 }
+
+test.describe('manage/departments — refresh, paging and record protection', () => {
+  test('Refresh shows a department created elsewhere without reloading the page @CMS/92', {
+    annotation: {
+      type: 'description',
+      description: `CMS/92: on clicking Refresh, records created or edited elsewhere show in the list without a full page reload.
+
+Steps:
+1. Open the departments list and search a fresh code: the list shows no records.
+2. Create a department with that code through the MDMS API, as another admin would.
+3. Mark the window, then click Refresh.
+4. The new row shows, and the window mark is still there, so the page was not reloaded.`,
+    },
+    tag: ['@persona:admin', '@area:configurator-manage', '@layer:ui', '@kind:functional'],
+  }, async ({ page }, testInfo) => {
+    const auth = loadAuth();
+    const code = testCode(testInfo, 'DEPT_REFRESH');
+    createdCodes.add(code);
+
+    await page.goto(LIST_PATH);
+    await expect(page.getByRole('table')).toBeVisible();
+    await page.locator('#main-content').getByPlaceholder(/search/i).first().fill(code);
+    await expect(page.getByText(/no records/i).first()).toBeVisible();
+
+    await mdmsCreate(auth, TENANT_CODE, SCHEMA, code, { code, name: `PW Refresh ${code}`, active: true });
+    await page.evaluate(() => { (window as unknown as { __cms92?: string }).__cms92 = 'same page'; });
+
+    await page.getByRole('button', { name: /^Refresh$/ }).click();
+    await expect(page.getByRole('row').filter({ hasText: code })).toBeVisible({ timeout: 15_000 });
+    expect(
+      await page.evaluate(() => (window as unknown as { __cms92?: string }).__cms92),
+      'Refresh must update the list in place, not reload the page',
+    ).toBe('same page');
+  });
+
+  test('paging moves through the departments page by page with the server total @CMS/166', {
+    annotation: {
+      type: 'description',
+      description: `CMS/166: the master-data list pages through its records; each page is fetched from the server, navigation works, and the total count is right.
+
+Steps:
+1. Read every department through the MDMS API for the total. With 10 or fewer, create scratch departments so there is a second page.
+2. Open the list (10 rows per page): it shows 10 rows and the range 1-10 of the API total.
+3. Click Next: a server search asks for offset 10; the page shows rows 11-20 of the same total, none of them from page 1.
+4. Click Previous: page 1's rows come back.
+5. Switch Rows per page to 25: the list shows 25 rows (or all of them, if fewer).`,
+    },
+    tag: ['@persona:admin', '@area:configurator-manage', '@layer:ui', '@kind:functional'],
+  }, async ({ page }, testInfo) => {
+    const auth = loadAuth();
+    let total = (await mdmsSearch(auth, TENANT_CODE, SCHEMA, { limit: 1000 })).length;
+    for (let i = 0; total <= 10; i++, total++) {
+      const code = testCodeIndexed(testInfo, 'DEPT_PAGE', i);
+      createdCodes.add(code);
+      await mdmsCreate(auth, TENANT_CODE, SCHEMA, code, { code, name: `PW Page ${code}`, active: true });
+    }
+
+    await page.goto(LIST_PATH);
+    const dataRows = page.getByRole('row').filter({ has: page.getByRole('cell') });
+    const main = page.locator('#main-content');
+    const range = (from: number, to: number) => new RegExp(`\\b${from}\\s*[-–]\\s*${to}\\D+${total}(?!\\d)`);
+    const pageCodes = async () => (await dataRows.locator('td:first-child').allInnerTexts()).map((t) => t.trim());
+
+    await expect(dataRows).toHaveCount(10);
+    await expect(main).toContainText(range(1, 10));
+    const page1 = await pageCodes();
+
+    const searches: Array<Record<string, unknown>> = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/mdms-v2/v2/_search')) {
+        const criteria = (r.postDataJSON() as { MdmsCriteria?: Record<string, unknown> } | null)?.MdmsCriteria;
+        if (criteria?.schemaCode === SCHEMA) searches.push(criteria);
+      }
+    });
+    await page.getByRole('button', { name: /^Next$/ }).click();
+    await expect(main).toContainText(range(11, Math.min(20, total)));
+    // The range label can update a beat before the rows do, so poll the rows.
+    await expect
+      .poll(async () => { const codes = await pageCodes(); return codes.length > 0 && codes.every((c) => !page1.includes(c)); },
+        { message: 'page 2 must list rows, none of them from page 1' })
+      .toBe(true);
+    expect.soft(
+      searches.map((c) => `offset=${c.offset} limit=${c.limit}`),
+      'page 2 must be fetched from the server (a search with offset 10), not cut from one big download',
+    ).toContain('offset=10 limit=10');
+
+    await page.getByRole('button', { name: /^Previous$/ }).click();
+    await expect(main).toContainText(range(1, 10));
+    await expect.poll(pageCodes).toEqual(page1);
+
+    await page.locator('#rows-per-page').selectOption('25');
+    await expect(dataRows).toHaveCount(Math.min(25, total));
+    await expect(main).toContainText(range(1, Math.min(25, total)));
+  });
+
+  test('a saved department can be edited but not deleted, and its code is locked @EN2.20/052', {
+    annotation: {
+      type: 'description',
+      description: `EN2.20/052: saved departments can't be deleted; their unique code can't be edited, while their other values can.
+
+Steps:
+1. Create a scratch department through the MDMS API, then find it in the list.
+2. The list row offers no Delete action (soft check, so the rest still runs).
+3. Its Show page offers Edit and no Delete.
+4. On Edit, the Code field is disabled and the Name field is editable.`,
+    },
+    tag: ['@persona:admin', '@area:configurator-manage', '@layer:ui', '@kind:functional'],
+  }, async ({ page }, testInfo) => {
+    const auth = loadAuth();
+    const code = testCode(testInfo, 'DEPT_NODEL');
+    createdCodes.add(code);
+    await mdmsCreate(auth, TENANT_CODE, SCHEMA, code, { code, name: `PW NoDelete ${code}`, active: true });
+
+    await page.goto(LIST_PATH);
+    await page.locator('#main-content').getByPlaceholder(/search/i).first().fill(code);
+    const row = page.getByRole('row').filter({ hasText: code });
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await expect.soft(
+      row.getByRole('button', { name: /delete/i }),
+      'a saved department must not offer Delete in the list',
+    ).toHaveCount(0);
+
+    await row.getByRole('cell').first().click();
+    await expect(page).toHaveURL(new RegExp(`/departments/${code}/show`));
+    const edit = page.getByRole('button', { name: /^Edit$/i });
+    await expect(edit).toBeVisible();
+    await expect(page.locator('#main-content').getByRole('button', { name: /delete/i })).toHaveCount(0);
+
+    await edit.click();
+    await expect(page.locator('input[name="code"]')).toBeDisabled();
+    await expect(page.locator('input[name="code"]')).toHaveValue(code);
+    await expect(page.locator('input[name="name"]')).toBeEditable();
+  });
+});

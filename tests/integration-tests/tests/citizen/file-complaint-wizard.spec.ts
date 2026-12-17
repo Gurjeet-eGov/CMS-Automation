@@ -17,7 +17,8 @@ import { citizenOtpLogin } from '../utils/citizen-login';
 import { BASE_URL } from '../utils/env';
 import { SRID_RE } from '../utils/pgr-idgen';
 import { requires } from '../utils/capabilities';
-import { continueFiling, currentPane, fillDetailsStep, fillLocationStep, primaryButton } from '../utils/citizen-filing';
+import { continueFiling, currentPane, fillDetailsStep, fillLocationStep, primaryButton, fileComplaintUrl } from '../utils/citizen-filing';
+import path from 'node:path';
 
 test.describe('Citizen file-complaint wizard', () => {
   // ── Raw-key localization scan ─────────────────────────────────────────────
@@ -364,5 +365,108 @@ loading PGR_TEST_* localization rows would only hide that citizens are being ser
     // ── Confirmation page ─────────────────────────────────────────────────
     await expect(page).toHaveURL(/\/citizen\/pgr\/response/);
     await assertNoRawKeys(page, 'Confirmation page');
+  });
+});
+
+// ── CMS sheet cases (2.20): photo size limit and dependent category levels ───
+
+test.describe('Citizen wizard — photo size and category levels (CMS sheet)', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  async function openWizard(page: Page): Promise<void> {
+    await citizenOtpLogin(page);
+    await page.goto(fileComplaintUrl(), { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await expect(page.locator('#complaint-description'), 'the details step renders').toBeVisible({ timeout: 20_000 });
+  }
+
+  test('a photo over 5 MB is refused without uploading it, while a small photo uploads @CMS/51', {
+    annotation: {
+      type: 'description',
+      description: `CMS/51: choosing a photo larger than 5 MB shows a "file too large" message and the photo is not accepted.
+
+Steps:
+1. Sign in as the citizen and open File a Complaint; read the details step's text.
+2. Choose a 6 MB PNG in the photo input; assert no filestore upload is sent, no preview shows, and a new message appears on the step.
+3. Positive control: choose the suite's small PNG; assert it uploads to filestore and its preview shows.`,
+    },
+    tag: ['@area:pgr', '@kind:edge-case', '@layer:ui', '@persona:citizen'],
+  }, async ({ page }) => {
+    test.setTimeout(120_000);
+    await openWizard(page);
+    const uploads: string[] = [];
+    page.on('request', (r) => { if (/\/filestore\/v1\/files(\?|$)/.test(r.url()) && r.method() === 'POST') uploads.push(r.url()); });
+    const preview = page.locator('img.cms-photo-thumb, img[src^="blob:"]').filter({ visible: true });
+    const before = (await currentPane(page).innerText()).replace(/\s+/g, ' ');
+
+    const big = Buffer.alloc(6 * 1024 * 1024, 1);
+    Buffer.from('89504e470d0a1a0a', 'hex').copy(big);
+    await page.locator('input[type="file"]').first().setInputFiles({ name: 'over-5mb.png', mimeType: 'image/png', buffer: big });
+    await page.waitForTimeout(3_000);
+    expect(uploads, 'a photo over 5 MB must not be uploaded').toEqual([]);
+    expect(await preview.count(), 'a photo over 5 MB must not be previewed').toBe(0);
+    const after = (await currentPane(page).innerText()).replace(/\s+/g, ' ');
+    expect(after, 'a message about the photo size must appear').not.toBe(before);
+
+    await Promise.all([
+      page.waitForRequest((r) => /\/filestore\/v1\/files(\?|$)/.test(r.url()) && r.method() === 'POST', { timeout: 20_000 }),
+      page.locator('input[type="file"]').first().setInputFiles(path.resolve(__dirname, '../fixtures/avatar.png')),
+    ]);
+    await expect(preview.first(), 'a small photo is accepted and previewed (positive control)').toBeVisible({ timeout: 15_000 });
+  });
+
+  test('each complaint category level opens only after its parent, and its options follow the parent chosen @CMS/59', {
+    annotation: {
+      type: 'description',
+      description: `CMS/59: the citizen form shows the complaint sub-types that belong to the complaint type chosen above them.
+
+Steps:
+1. Sign in as the citizen and open File a Complaint; assert the category levels render and every level below the first is disabled until its parent is chosen.
+2. Going down the levels, find the first level that offers at least two options (picking the first option above it).
+3. Choose its first option and read the next level's options; then choose its second option and read them again.
+4. Assert both lists are non-empty and differ, and that the next level was reset when its parent changed.`,
+    },
+    tag: ['@area:pgr', '@kind:functional', '@layer:ui', '@persona:citizen'],
+  }, async ({ page }) => {
+    test.setTimeout(150_000);
+    await openWizard(page);
+    const combos = currentPane(page).locator('button[role="combobox"]');
+    const options = page.locator('[role="listbox"] [role="option"]:visible');
+    const count = await combos.count();
+    expect(count, 'the category has more than one level').toBeGreaterThan(1);
+    for (let i = 1; i < count; i++) await expect(combos.nth(i), `category level ${i + 1} waits for its parent`).toBeDisabled();
+
+    const openAndRead = async (i: number): Promise<string[]> => {
+      await combos.nth(i).click();
+      await expect(options.first()).toBeVisible({ timeout: 10_000 });
+      return (await options.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+    };
+    const pick = async (label: string) => {
+      const o = options.filter({ hasText: new RegExp(`^\\s*${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }).first();
+      await o.click({ timeout: 5_000 }).catch(() => o.dispatchEvent('mousedown'));
+      await page.waitForTimeout(1_000);
+    };
+
+    let checked = false;
+    for (let level = 0; level < count - 1; level++) {
+      const here = await openAndRead(level);
+      if (here.length >= 2) {
+        await pick(here[0]);
+        await expect(combos.nth(level + 1), 'the next level opens once its parent is chosen').toBeEnabled();
+        const underFirst = await openAndRead(level + 1);
+        await pick(underFirst[0]);
+        await openAndRead(level);
+        await pick(here[1]);
+        expect((await combos.nth(level + 1).innerText()).trim(), 'changing the parent resets the level below').not.toBe(underFirst[0]);
+        const underSecond = await openAndRead(level + 1);
+        await page.keyboard.press('Escape');
+        expect(underFirst.length, `options under "${here[0]}"`).toBeGreaterThan(0);
+        expect(underSecond.length, `options under "${here[1]}"`).toBeGreaterThan(0);
+        expect([...underSecond].sort(), `the options under "${here[1]}" must differ from those under "${here[0]}"`).not.toEqual([...underFirst].sort());
+        checked = true;
+        break;
+      }
+      await pick(here[0]);
+    }
+    test.skip(!checked, 'every category level above the last offers a single option on this deployment — nothing to compare');
   });
 });

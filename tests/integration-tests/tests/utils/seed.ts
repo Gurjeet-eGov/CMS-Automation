@@ -18,9 +18,11 @@
  * driveToClosedRated() need the full plan. Collapsing them made a deployment
  * with no eligible assignee unable to run tests that never assign anything.
  */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { BASE_URL, TENANT } from './env';
 import { getPersona, resolveFilingTarget, resolveSeedPlan } from './personas';
-import { pgrCreate } from './launch-fixes/api';
+import { pgrCreate, photoDocuments } from './launch-fixes/api';
 import { provisionFreshCitizen, readProvisionedCitizen, type ProvisionedCitizen } from './citizen-provision';
 
 interface CitizenIdentity {
@@ -120,6 +122,9 @@ export async function seedComplaintAsCitizen(opts?: {
   localityCode?: string;
   description?: string;
   geoLocation?: { latitude?: number; longitude?: number };
+  landmark?: string;
+  /** Photos uploaded with uploadCitizenPhoto(), attached the way the wizard attaches them. */
+  photoFileStoreIds?: string[];
 }): Promise<{ srid: string; status: string }> {
   // Resolved only when the caller left something to resolve — a spec that pins
   // both is asking for one specific complaint and should not be gated on the
@@ -139,6 +144,8 @@ export async function seedComplaintAsCitizen(opts?: {
     citizenName: who.name,
     citizenPhone: who.mobile,
     geoLocation: opts?.geoLocation,
+    landmark: opts?.landmark,
+    photoFileStoreIds: opts?.photoFileStoreIds,
   });
   filedBy.set(result.serviceRequestId, who);
   return { srid: result.serviceRequestId, status: result.applicationStatus };
@@ -177,5 +184,33 @@ export async function driveToClosedRated(srid: string, rating: number): Promise<
     (service) => {
       service.rating = rating;
     },
+  );
+}
+
+/** A small valid PNG (the suite's avatar fixture), uploaded to filestore as the seeding citizen. Returns its fileStoreId. */
+export async function uploadCitizenPhoto(): Promise<string> {
+  const who = await citizen();
+  const fd = new FormData();
+  fd.append('tenantId', TENANT);
+  fd.append('module', 'PGR');
+  const png = readFileSync(path.resolve(__dirname, '../fixtures/avatar.png'));
+  fd.append('file', new Blob([new Uint8Array(png)], { type: 'image/png' }), `seed-photo-${Date.now()}.png`);
+  const r = await fetch(`${BASE_URL}/filestore/v1/files`, { method: 'POST', headers: { 'auth-token': who.token }, body: fd });
+  const j = (await r.json().catch(() => ({}))) as any;
+  const id = j?.files?.[0]?.fileStoreId;
+  if (!id) throw new Error(`seed: photo upload failed: HTTP ${r.status} ${JSON.stringify(j).slice(0, 300)}`);
+  return id;
+}
+
+/** REOPEN a RESOLVED complaint as the citizen who filed it, optionally with photos. */
+export async function driveToReopened(srid: string, photoFileStoreIds?: string[], comments = 'seed reopen'): Promise<void> {
+  const who = filedBy.get(srid) ?? (await citizen());
+  await transition(
+    srid,
+    who.token,
+    who.userInfo,
+    { action: 'REOPEN', comments, ...(photoFileStoreIds?.length ? { verificationDocuments: photoDocuments(photoFileStoreIds) } : {}) },
+    'PENDINGFORASSIGNMENT',
+    `citizen ${who.mobile}`,
   );
 }

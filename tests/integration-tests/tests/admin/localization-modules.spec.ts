@@ -17,6 +17,9 @@
 import { test, expect } from '@playwright/test';
 import { getDigitToken } from '../utils/auth';
 import { BASE_URL, ROOT_TENANT, ADMIN_USER, ADMIN_PASS } from '../utils/env';
+import { loadAuth } from '../utils/manage/api';
+import { testCode } from '../utils/manage/codes';
+import { cleanupMdms } from '../utils/manage/teardown';
 
 const LOCALE = 'en_IN';
 
@@ -160,5 +163,44 @@ test.describe('Configurator localization modules (#636)', () => {
         `the UI loads "${CORRECT_MODULE}" via StateInfo.localizationModules. ` +
         `Found ${wrongMessages.length} orphaned keys.`,
     ).toBe(0);
+  });
+
+  test('a department created in the Configurator gets its name in rainmaker-common @CMS/170', {
+    annotation: {
+      type: 'description',
+      description: `CMS/170: department and designation names created in the Configurator are written to the common localization module (rainmaker-common), so the CMS screens can show them.
+
+Steps:
+1. Create a department in the Configurator UI with a fresh code and name.
+2. Within 30 s, rainmaker-common (en_IN) holds a message for it: a key ending in its code, or the message text equal to its name.
+3. The department is soft-deleted afterwards.`,
+    },
+    tag: ['@persona:admin', '@area:configurator-manage', '@area:localization', '@layer:ui', '@kind:functional'],
+  }, async ({ page }, testInfo) => {
+    const code = testCode(testInfo, 'DEPT_LOC');
+    const name = `PW Loc ${code}`;
+    try {
+      await page.goto('/configurator/manage/departments/create');
+      await page.getByLabel(/^Name/i).fill(name);
+      const codeInput = page.getByLabel(/^Code/i);
+      await codeInput.fill('');
+      await codeInput.fill(code);
+      const created = page.waitForResponse(
+        (r) => r.request().method() === 'POST' && r.url().includes('/mdms-v2/v2/_create/common-masters.Department'),
+      );
+      await page.getByRole('button', { name: /^Create$/ }).click();
+      expect((await created).ok(), 'the Configurator created the department').toBe(true);
+
+      await expect
+        .poll(
+          async () => (await searchLocalizations(accessToken, CORRECT_MODULE))
+            .filter((m) => m.code.toUpperCase().endsWith(code.toUpperCase()) || m.message === name)
+            .map((m) => m.code),
+          { timeout: 30_000, intervals: [3_000], message: `rainmaker-common should hold a message for the new department ${code}` },
+        )
+        .not.toEqual([]);
+    } finally {
+      await cleanupMdms([code], 'common-masters.Department', ROOT_TENANT, loadAuth());
+    }
   });
 });

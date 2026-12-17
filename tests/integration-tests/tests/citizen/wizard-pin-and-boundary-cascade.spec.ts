@@ -22,7 +22,8 @@ import { tenantSlug } from '../utils/identity-bff';
 import { test, expect, type Page } from '@playwright/test';
 import { citizenOtpLogin } from '../utils/citizen-login';
 import { BASE_URL } from '../utils/env';
-import { continueFiling, fillDetailsStep, primaryButton } from '../utils/citizen-filing';
+import { continueFiling, fillDetailsStep, fillLocationStep, primaryButton, currentPane } from '../utils/citizen-filing';
+import { getProfile } from '../utils/profile';
 
 test.describe('06-citizen-pin-and-cascade — PR #74 regression', () => {
   test.slow();
@@ -114,5 +115,95 @@ The dropdowns are scoped to the cascade's own .pgr-boundary-cascade container, s
     await expect(primaryButton(page), 'a citizen must be able to continue without a pin').toBeEnabled();
 
     expect(pageErrors, 'no uncaught errors during the wizard').toEqual([]);
+  });
+});
+
+// ── CMS sheet cases (2.20): location levels, the leaf rule and the map pin ───
+
+test.describe('Citizen location step (CMS sheet)', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  async function openLocationStep(page: Page): Promise<void> {
+    await citizenOtpLogin(page);
+    await page.goto(`${BASE_URL}/${tenantSlug()}/digit-ui/citizen/pgr/create-complaint/complaint-type`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await fillDetailsStep(page);
+    await continueFiling(page);
+    await expect(currentPane(page).locator('.pgr-boundary-cascade'), 'the location step renders its levels').toBeVisible({ timeout: 20_000 });
+  }
+
+  test('the location levels follow the boundary hierarchy, list no duplicates, and Next waits for the leaf @CMS/133 @EN2.20/023', {
+    annotation: {
+      type: 'description',
+      description: `CMS/133: the citizen cannot continue without choosing a valid location at every level; no level lists the same option twice, and the form cannot be submitted until the leaf level is chosen. EN2.20/023: the location dropdowns list the saved levels in hierarchy order.
+
+Steps:
+1. Sign in as the citizen, fill the details step and continue to Location.
+2. Assert the cascade's level labels are the deployment's boundary levels, in hierarchy order (from the deployment profile).
+3. From the top level down: assert Next is disabled, open the level, assert no option label repeats, and choose the first option.
+4. After the leaf is chosen, assert Next is enabled.`,
+    },
+    tag: ['@area:pgr', '@kind:functional', '@layer:ui', '@persona:citizen'],
+  }, async ({ page }) => {
+    test.setTimeout(180_000);
+    const levels = getProfile().boundary.levels;
+    test.skip(levels.length < 2, 'the deployment profile has a single boundary level');
+    await openLocationStep(page);
+    const cascade = currentPane(page).locator('.pgr-boundary-cascade');
+    const norm = (t: string) => t.replace(/\*/g, '').trim().toLowerCase().replace(/[_\s]+/g, ' ');
+    const labels = (await cascade.locator('label').allInnerTexts()).map(norm).filter(Boolean);
+    expect(labels, 'the location levels show in hierarchy order').toEqual(levels.map(norm));
+
+    const combos = cascade.locator('button[role="combobox"]');
+    const options = page.locator('[role="listbox"] [role="option"]:visible');
+    for (let i = 0; i < levels.length; i++) {
+      await expect(primaryButton(page), `Next stays disabled before the leaf (level ${i + 1} not chosen)`).toBeDisabled();
+      await combos.nth(i).click();
+      await expect(options.first(), `level ${levels[i]} offers options`).toBeVisible({ timeout: 10_000 });
+      const texts = (await options.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+      const dupes = texts.filter((t, k) => texts.indexOf(t) !== k);
+      expect(dupes, `level ${levels[i]} lists no option twice`).toEqual([]);
+      await options.first().click({ timeout: 5_000 }).catch(() => options.first().dispatchEvent('mousedown'));
+      await page.waitForTimeout(1_000);
+    }
+    await expect(primaryButton(page), 'Next is enabled once the leaf is chosen').toBeEnabled();
+  });
+
+  test('a pin dropped on the map is saved with the complaint @CMS/18', {
+    annotation: {
+      type: 'description',
+      description: `CMS/18: the citizen can drop a precise pin on the map while filing, and the complaint keeps it.
+
+Steps:
+1. Sign in as the citizen, fill the details step and continue to Location.
+2. Click the middle of the map; assert a marker shows (positive control) and read the pin's latitude and longitude from the reverse-geocode request it sends.
+3. Choose every location level, continue to Review and submit.
+4. Assert the PGR _create request carries the pin's latitude and longitude in address.geoLocation.`,
+    },
+    tag: ['@area:pgr', '@kind:functional', '@layer:ui', '@persona:citizen'],
+  }, async ({ page }) => {
+    test.setTimeout(180_000);
+    await openLocationStep(page);
+    const map = page.locator('.leaflet-container').first();
+    await expect(map).toBeVisible({ timeout: 20_000 });
+    const box = (await map.boundingBox())!;
+    const [reverse] = await Promise.all([
+      page.waitForRequest((r) => /[?&]lat=-?\d/.test(r.url()) && /[?&]lon=-?\d/.test(r.url()), { timeout: 15_000 }),
+      page.mouse.click(box.x + box.width / 2, box.y + box.height / 2),
+    ]);
+    await expect(map.locator('.leaflet-marker-icon'), 'the pin shows on the map').toHaveCount(1);
+    const u = new URL(reverse.url());
+    const lat = Number(u.searchParams.get('lat'));
+    const lon = Number(u.searchParams.get('lon'));
+
+    await fillLocationStep(page);
+    await continueFiling(page);
+    await expect(primaryButton(page)).toHaveText(/submit/i);
+    const [create] = await Promise.all([
+      page.waitForRequest((r) => /pgr-services\/v2\/request\/_create/.test(r.url()) && r.method() === 'POST', { timeout: 30_000 }),
+      continueFiling(page),
+    ]);
+    const geo = (create.postDataJSON() as any)?.service?.address?.geoLocation ?? {};
+    expect(Number(geo.latitude), 'the complaint keeps the pin\'s latitude').toBeCloseTo(lat, 5);
+    expect(Number(geo.longitude), 'the complaint keeps the pin\'s longitude').toBeCloseTo(lon, 5);
   });
 });

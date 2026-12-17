@@ -225,3 +225,48 @@ Doesn't actually click Save — the revert keeps MDMS clean even if a stray clic
   await hexInput.fill(originalHex);
   await hexInput.blur();
 });
+
+test('the header Theme menu switches the Configurator colours and keeps the choice @CMS/90', {
+  annotation: {
+    type: 'description',
+    description: `CMS/90: the Configurator's colours change to the theme picked from the Theme dropdown at the top right.
+
+Steps:
+1. Open a Configurator list page and read the --primary colour on the page root.
+2. Open the Theme dropdown: it lists more than one theme, one of them checked.
+3. Pick an unchecked theme: --primary changes and that theme is now the checked one.
+4. Reload: the picked theme's colour stays.
+5. Pick the original theme again: the original colour comes back.`,
+  },
+  tag: ['@persona:admin', '@area:configurator-manage', '@layer:ui', '@kind:functional'],
+}, async ({ page }) => {
+  await page.goto('/configurator/manage/departments');
+  await expect(page.getByRole('table')).toBeVisible();
+  const primary = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--primary').trim());
+  const trigger = page.locator('header').getByRole('combobox').filter({ hasText: /^Theme$/ });
+  const checked = page.locator('[role="option"][data-state="checked"]');
+
+  const before = await primary();
+  expect(before, 'the page sets a --primary colour').not.toBe('');
+  await trigger.click();
+  await expect(page.getByRole('option').first()).toBeVisible();
+  expect(await page.getByRole('option').count(), 'the Theme dropdown lists more than one theme').toBeGreaterThan(1);
+  const original = (await checked.innerText()).trim();
+  const other = page.locator('[role="option"][data-state="unchecked"]').first();
+  const otherName = (await other.innerText()).trim();
+
+  await other.click();
+  await expect.poll(primary, `picking ${otherName} changes the colours`).not.toBe(before);
+  const picked = await primary();
+  try {
+    await page.reload();
+    await expect(page.getByRole('table')).toBeVisible();
+    await expect.poll(primary, 'the picked theme survives a reload').toBe(picked);
+    await trigger.click();
+    await expect(checked).toHaveText(otherName);
+  } finally {
+    if (!(await checked.isVisible().catch(() => false))) await trigger.click();
+    await page.getByRole('option', { name: original, exact: true }).click();
+  }
+  await expect.poll(primary, `picking ${original} again restores its colours`).toBe(before);
+});

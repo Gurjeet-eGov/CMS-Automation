@@ -13,8 +13,12 @@
 import { test, expect, request as playwrightRequest } from '@playwright/test';
 import { getDigitToken } from '../utils/auth';
 import { citizenSignIn } from '../utils/identity-bff';
-import { getPrincipal } from '../utils/employee-ui';
-import { resolvePersona, resolveSeedPlan } from '../utils/personas';
+import { getPrincipal, fetchService, apiReject, type Principal } from '../utils/employee-ui';
+import { getPersona, resolvePersona, resolveSeedPlan } from '../utils/personas';
+import { pgrCreate } from '../utils/launch-fixes/api';
+import { freshCitizenMobile, readProvisionedCitizen } from '../utils/citizen-provision';
+import { seedComplaintAsCitizen } from '../utils/seed';
+import { getProfile } from '../utils/profile';
 import {
   BASE_URL, TENANT, ROOT_TENANT,
   ADMIN_USER, ADMIN_PASS, FIXED_OTP,
@@ -313,5 +317,152 @@ If the citizen sees PENDINGATLME or 0 results, role-scoped search is broken — 
     const service = await fetchComplaint(citizenToken, citizenUserInfo, serviceRequestId);
     expect(service.applicationStatus).toBe('RESOLVED');
     console.log(`Citizen confirms ${serviceRequestId} is RESOLVED`);
+  });
+});
+
+/**
+ * Manual cases CMS/61 and CMS/121, API only: the GRO assigns and rejects a
+ * complaint a CSR filed, and the routed department is stamped on assignment.
+ */
+test.describe('GRO acts on a complaint a CSR filed', () => {
+  /** The CSR files a complaint for a fresh citizen mobile, on the seed plan's complaint type and ward. */
+  async function fileAsCsr(serviceCode: string, localityCode: string): Promise<string> {
+    const csr = await getPersona('csr');
+    const filed = await pgrCreate({
+      baseUrl: BASE_URL,
+      auth: { token: csr.token, userInfo: csr.userInfo },
+      tenantId: TENANT,
+      serviceCode,
+      localityCode,
+      description: `CSR-filed for CMS/61 ${new Date().toISOString()}`,
+      citizenName: 'PW Complainant',
+      citizenPhone: await freshCitizenMobile(),
+    });
+    expect(filed.applicationStatus, `${filed.serviceRequestId}: a CSR-filed complaint starts unassigned`).toBe('PENDINGFORASSIGNMENT');
+    return filed.serviceRequestId;
+  }
+
+  /** The complaint type's department, as the deployment profile read it from MDMS
+   *  (ComplaintHierarchy, then ServiceDefs). */
+  function departmentOf(serviceCode: string): string {
+    return getProfile().complaintTypes.services.find((c) => c.serviceCode === serviceCode)?.department ?? '';
+  }
+
+  test('the GRO assigns a CSR-filed complaint, and its department is stamped on it @CMS/61 @CMS/121', {
+    tag: ['@persona:api', '@area:pgr', '@layer:api', '@kind:lifecycle'],
+    annotation: {
+      type: 'description',
+      description: [
+        'CMS/61: the GRO can assign a complaint a CSR filed. CMS/121: on assignment, the routed department is recorded in the complaint\'s additional details.',
+        'Steps:',
+        '1. The CSR persona files a complaint (PGR _create) on the seed plan\'s complaint type and ward.',
+        '2. The GRO ASSIGNs it to the seed plan\'s assignee (PGR _update).',
+        '3. From the _update response: status PENDINGATLME, and additionalDetail holds the complaint type\'s department (MDMS, as the profile read it).',
+      ].join('\n'),
+    },
+  }, async () => {
+    const plan = await resolveSeedPlan();
+    test.skip('error' in plan, 'error' in plan ? plan.error : '');
+    if ('error' in plan) return;
+    const gro: Principal = { token: plan.actor.token, userInfo: plan.actor.userInfo, roles: plan.actor.roles, authTenant: plan.actor.tenant };
+    const department = departmentOf(plan.serviceCode);
+    test.skip(!department, `${plan.serviceCode} has no department in RAINMAKER-PGR ComplaintHierarchy or ServiceDefs on ${TENANT}`);
+
+    const srid = await fileAsCsr(plan.serviceCode, plan.localityCode);
+    const service = await fetchService(gro, srid);
+    const r = await fetch(`${BASE_URL}/pgr-services/v2/request/_update?tenantId=${encodeURIComponent(TENANT)}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${gro.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        RequestInfo: { apiId: 'Rainmaker', authToken: gro.token, userInfo: gro.userInfo },
+        service,
+        workflow: { action: 'ASSIGN', assignes: [plan.assigneeUuid], comments: 'CMS/61 assign' },
+      }),
+    });
+    expect(r.ok, `ASSIGN ${srid} as ${plan.actor.username}: HTTP ${r.status}`).toBe(true);
+    const updated = ((await r.json()) as any)?.ServiceWrappers?.[0]?.service ?? {};
+    expect(updated.applicationStatus, 'the GRO\'s ASSIGN moves the CSR-filed complaint to PENDINGATLME').toBe('PENDINGATLME');
+    const detail = updated.additionalDetail ?? {};
+    const stamped = Object.entries(detail).filter(([, v]) => v === department).map(([k]) => k);
+    expect(stamped, `additionalDetail records the routed department ${department} (additionalDetail: ${JSON.stringify(detail).slice(0, 300)})`).not.toEqual([]);
+  });
+
+  test('the GRO rejects a CSR-filed complaint @CMS/61', {
+    tag: ['@persona:api', '@area:pgr', '@layer:api', '@kind:lifecycle'],
+    annotation: {
+      type: 'description',
+      description: [
+        'CMS/61: the GRO can reject a complaint a CSR filed.',
+        'Steps:',
+        '1. The CSR persona files a complaint (PGR _create).',
+        '2. The GRO REJECTs it with a reason (PGR _update); the response status is REJECTED.',
+      ].join('\n'),
+    },
+  }, async () => {
+    const plan = await resolveSeedPlan();
+    test.skip('error' in plan, 'error' in plan ? plan.error : '');
+    if ('error' in plan) return;
+    const gro: Principal = { token: plan.actor.token, userInfo: plan.actor.userInfo, roles: plan.actor.roles, authTenant: plan.actor.tenant };
+    const srid = await fileAsCsr(plan.serviceCode, plan.localityCode);
+    expect(await apiReject(gro, srid), 'the GRO\'s REJECT moves the CSR-filed complaint to REJECTED').toBe('REJECTED');
+  });
+});
+
+// ── CMS/128: a citizen's search returns only their own complaints ────────────
+
+test.describe('citizen complaint search is limited to the citizen\'s own complaints', () => {
+  test('a citizen\'s complaint search returns only complaints they filed @CMS/128', {
+    tag: ['@persona:citizen', '@area:pgr', '@layer:api', '@kind:security'],
+    annotation: {
+      type: 'description',
+      description: [
+        'CMS/128: the citizen complaint search returns only the complaints that belong to the signed-in citizen.',
+        'Steps:',
+        '1. The run\'s citizen files a complaint (PGR _create); the CSR files another one for a different, new mobile number.',
+        '2. As the run\'s citizen, search the own complaint by number: exactly one result (positive control).',
+        '3. As the run\'s citizen, search the CSR-filed complaint by number: no result.',
+        '4. As the run\'s citizen, search without a complaint number: every result belongs to the run\'s citizen.',
+      ].join('\n'),
+    },
+  }, async () => {
+    const me = readProvisionedCitizen();
+    test.skip(!me, 'citizen-fixture.json missing — citizen-setup did not run');
+    const plan = await resolveSeedPlan();
+    test.skip('error' in plan, `no filing plan on ${TENANT}: ${'error' in plan ? plan.error : ''}`);
+    if ('error' in plan) return;
+    const own = (await seedComplaintAsCitizen({ description: `CMS/128 own ${Date.now()}` })).srid;
+    const csr = await getPersona('csr');
+    const other = (await pgrCreate({
+      baseUrl: BASE_URL,
+      auth: { token: csr.token, userInfo: csr.userInfo },
+      tenantId: TENANT,
+      serviceCode: plan.serviceCode,
+      localityCode: plan.localityCode,
+      description: `CMS/128 someone else's ${Date.now()}`,
+      citizenName: 'PW Other Citizen',
+      citizenPhone: await freshCitizenMobile(),
+    })).serviceRequestId;
+
+    const search = async (query: string): Promise<{ status: number; services: any[] }> => {
+      const r = await fetch(`${BASE_URL}/pgr-services/v2/request/_search?tenantId=${encodeURIComponent(TENANT)}${query}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${me!.token}` },
+        body: JSON.stringify({ RequestInfo: { apiId: 'Rainmaker', authToken: me!.token } }),
+      });
+      const j: any = await r.json().catch(() => ({}));
+      return { status: r.status, services: (j?.ServiceWrappers ?? []).map((w: any) => w.service) };
+    };
+    const owner = (s: any) => s?.accountId ?? s?.citizen?.uuid;
+
+    const mine = await search(`&serviceRequestId=${encodeURIComponent(own)}`);
+    expect(mine.services.map((s) => s.serviceRequestId), 'the citizen finds their own complaint').toEqual([own]);
+    expect(owner(mine.services[0]), 'the own complaint belongs to the citizen').toBe(me!.uuid);
+
+    const theirs = await search(`&serviceRequestId=${encodeURIComponent(other)}`);
+    expect(theirs.services.map((s) => s.serviceRequestId), 'another citizen\'s complaint is not returned').toEqual([]);
+
+    const all = await search('&limit=100');
+    expect(all.services.length, 'the unfiltered search returns the citizen\'s complaints').toBeGreaterThan(0);
+    expect(all.services.filter((s) => owner(s) !== me!.uuid).map((s) => s.serviceRequestId), 'every result belongs to the citizen').toEqual([]);
   });
 });

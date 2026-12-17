@@ -46,6 +46,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { BASE_URL, TENANT } from '../utils/env';
 import { getPersona, resolveSeedPlan, serviceCodesFor, type ResolvedPersona } from '../utils/personas';
 import { seedComplaintAsCitizen } from '../utils/seed';
+import { getProfile } from '../utils/profile';
+import { fetchBoundaryTree, type BoundaryNode } from '../utils/probes';
 import {
   loginEmployeeBrowser, readInboxRows, apiReject, apiServiceCodes, showAllInboxRows, type Principal,
 } from '../utils/employee-ui';
@@ -191,7 +193,7 @@ async function clearFilters(page: Page): Promise<void> {
 test.describe('employee inbox-v2 — filters narrow the result set', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('status filter → only rows in the chosen workflow state @p0', { tag: ['@persona:employee'] }, async ({ page }) => {
+  test('status filter → only rows in the chosen workflow state @p0 @CMS/25', { tag: ['@persona:employee'] }, async ({ page }) => {
     test.skip(!!seedSkip, seedSkip);
     await openInbox(page);
     // Widen to "All Complaints" BEFORE touching filters — switching tabs
@@ -237,9 +239,11 @@ test.describe('employee inbox-v2 — filters narrow the result set', () => {
     const cleared = await readInboxRows(page);
     expect(cleared.length).toBeGreaterThan(0);
     expect(cleared.every((r) => r.status !== rejectedLabel), 'after clear, back to non-REJECTED default').toBeTruthy();
+    // CMS/25: Clear All also unticks the status option that was chosen.
+    await expect(rejInput, 'Clear All unticks the REJECTED status option').not.toBeChecked();
   });
 
-  test('complaint-type filter → only rows of the chosen serviceCode @p0', {
+  test('complaint-type filter → only rows of the chosen serviceCode @p0 @CMS/25', {
     annotation: {
       type: 'description',
       description: `The inbox's complaint-type filter narrows the list to one complaint type. The filter is a Category → Subcategory pair (#pgr-filter-category, #pgr-filter-subcategory); the test drives Subcategory, which lists every type and fills in its category.
@@ -328,6 +332,7 @@ Steps:
     // any type the data has no rows for.
     let matched = false;
     let matchedCode = '';
+    let matchedLabel = '';
     const tried: string[] = [];
     for (const label of order) {
       // A previous pick narrowed the list to its category: reset first.
@@ -348,6 +353,7 @@ Steps:
       matchedCode = [...codes][0];
       expect(matchedCode, 'the narrowed rows are of the type the filter asked for').toBe(requested);
       matched = true;
+      matchedLabel = label;
       break;
     }
     expect(
@@ -359,10 +365,12 @@ Steps:
     // Clearing restores the multi-type default view.
     await clearFilters(page);
     expect((await readInboxRows(page)).length, 'rows return after clearing the type filter').toBeGreaterThan(0);
+    // CMS/25: Clear All also resets the Subcategory dropdown to its placeholder.
+    expect((await ddTrigger.innerText()).trim(), 'Clear All resets the chosen subcategory').not.toBe(matchedLabel);
     expect(matchedCode.length).toBeGreaterThan(0);
   });
 
-  test('locality filter → only rows in the chosen leaf boundary @p0', { tag: ['@persona:employee'] }, async ({ page }) => {
+  test('locality filter → only rows in the chosen leaf boundary @p0 @CMS/25', { tag: ['@persona:employee'] }, async ({ page }) => {
     test.skip(!!seedSkip, seedSkip);
     await openInbox(page);
 
@@ -378,6 +386,7 @@ Steps:
     // localization, so its rows render the raw code and the two happened to
     // match. On a localized deployment the same assertion could never hold.
     let leafLabel = '';
+    let firstPicked = '';
     for (let i = 0; i < 6; i++) {
       const combos = page.locator('button[role="combobox"]');
       const n = await combos.count();
@@ -388,6 +397,7 @@ Steps:
       const opt = page.getByRole('option').first();
       if (await opt.count() === 0) break;
       leafLabel = (await opt.innerText().catch(() => ''))?.trim() || leafLabel;
+      if (!firstPicked) firstPicked = leafLabel;
       await opt.click();
       await page.waitForTimeout(900);
       levels++;
@@ -423,5 +433,108 @@ Steps:
 
     await clearFilters(page);
     expect((await readInboxRows(page)).length).toBeGreaterThan(0);
+    // CMS/25: Clear All also resets the boundary dropdowns to their placeholder.
+    const firstBoundary = page.locator('button[role="combobox"]:not(#pgr-filter-category):not(#pgr-filter-subcategory)').first();
+    if (firstPicked && (await firstBoundary.count())) {
+      expect((await firstBoundary.innerText()).trim(), 'Clear All resets the boundary dropdown').not.toBe(firstPicked);
+    }
+  });
+});
+
+// ── CMS/182: the filter's boundary options follow the viewer's jurisdiction ──
+
+/** code -> localized name for the hierarchy's boundaries. */
+async function boundaryLabels(token: string, hierarchyType: string, locale: string): Promise<Map<string, string>> {
+  const j: any = await fetch(
+    `${BASE_URL}/localization/messages/v1/_search?module=${encodeURIComponent(`rainmaker-boundary-${hierarchyType.toLowerCase()}`)}&locale=${encodeURIComponent(locale)}&tenantId=${encodeURIComponent(TENANT)}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ RequestInfo: { apiId: 'Rainmaker', authToken: token } }) },
+  ).then((r) => r.json()).catch(() => ({}));
+  const out = new Map<string, string>();
+  const prefix = `${hierarchyType.toUpperCase()}_`;
+  for (const m of j?.messages ?? []) {
+    out.set(m.code, m.message);
+    if (String(m.code).startsWith(prefix)) out.set(String(m.code).slice(prefix.length), m.message);
+  }
+  return out;
+}
+
+test.describe('employee inbox-v2 — filter options follow jurisdiction and department', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('the boundary filter offers only the viewer\'s jurisdiction, and the subcategory filter only its department\'s types @CMS/182', {
+    annotation: {
+      type: 'description',
+      description: `CMS/182: the inbox's filter options are limited by the employee's assigned jurisdiction and department.
+
+Steps:
+1. Read the viewer's HRMS jurisdictions and departments, the boundary tree, and which complaint types each department owns.
+2. Work out, for each boundary level along the viewer's jurisdiction, which nodes the viewer may see (the jurisdiction, its ancestors and its descendants) and how many the level holds in all.
+3. Open the inbox; at each boundary level, open the dropdown (positive control: it lists options), count its options, and pick the jurisdiction's node to open the next level.
+4. Assert no level offers more options than the viewer may see; at least one level must hold more nodes than that, or the check is skipped as unable to tell.
+5. Open the subcategory dropdown and assert it offers no more types than the viewer's departments own (checked only when they own fewer than all types).`,
+    },
+    tag: ['@area:pgr', '@kind:functional', '@layer:ui', '@persona:employee'],
+  }, async ({ page }) => {
+    test.skip(!!seedSkip, seedSkip);
+    const viewer = await getPersona('inbox-viewer');
+    const prof = getProfile();
+    const hierarchy = prof.boundary.hierarchyType;
+    test.skip(!hierarchy, `no boundary hierarchy recorded for ${TENANT}`);
+    test.skip(!viewer.jurisdictions.length, `inbox viewer ${viewer.username} has no HRMS jurisdiction on ${TENANT}`);
+    const tree = await fetchBoundaryTree(TENANT, hierarchy!, { authToken: viewer.token });
+    test.skip(!tree, `no boundary tree for ${hierarchy} on ${TENANT}`);
+
+    const nodes = new Map<string, BoundaryNode>();
+    const parent = new Map<string, string | null>();
+    const walk = (n: BoundaryNode, p: string | null) => { nodes.set(n.code, n); parent.set(n.code, p); for (const c of n.children ?? []) walk(c, n.code); };
+    walk(tree!, null);
+    const allowed = new Set<string>();
+    const addDown = (n: BoundaryNode) => { allowed.add(n.code); for (const c of n.children ?? []) addDown(c); };
+    for (const j of viewer.jurisdictions) {
+      if (!nodes.has(j)) continue;
+      for (let c: string | null = j; c; c = parent.get(c) ?? null) allowed.add(c);
+      addDown(nodes.get(j)!);
+    }
+    expect(allowed.size, `the viewer's jurisdictions (${viewer.jurisdictions.join(', ')}) are in the ${hierarchy} tree`).toBeGreaterThan(0);
+
+    const labels = await boundaryLabels(viewer.token, hierarchy!, prof.locales?.[0] ?? 'en_IN');
+    await openInbox(page);
+    const combos = page.locator('button[role="combobox"]:not(#pgr-filter-category):not(#pgr-filter-subcategory)');
+    // Only list options: getByRole('option') would also count the page-size <select>'s <option>s.
+    const options = page.locator('[role="option"]').filter({ visible: true });
+    const levels: { type: string; shown: number; allowed: number; total: number }[] = [];
+    let current: BoundaryNode[] = [tree!];
+    for (let level = 0; level < 8 && current.length; level++) {
+      const mine = current.filter((n) => allowed.has(n.code));
+      if (!mine.length || (await combos.count()) <= level) break;
+      await combos.nth(level).click();
+      await options.first().waitFor({ state: 'visible', timeout: 10_000 }).catch(() => undefined);
+      const shown = (await options.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+      levels.push({ type: current[0].boundaryType, shown: shown.length, allowed: mine.length, total: current.length });
+      const want = labels.get(mine[0].code) ?? mine[0].code;
+      const pick = options.filter({ hasText: new RegExp(`^\\s*${want.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }).first();
+      if (!(await pick.count())) { await page.keyboard.press('Escape'); break; }
+      await pick.click();
+      await page.waitForTimeout(800);
+      current = mine[0].children ?? [];
+    }
+    test.info().annotations.push({ type: 'levels', description: levels.map((l) => `${l.type}: shown ${l.shown}, may see ${l.allowed} of ${l.total}`).join('; ') });
+    expect(levels.length && levels[0].shown, 'the boundary filter lists options (positive control)').toBeGreaterThan(0);
+    test.skip(!levels.some((l) => l.allowed < l.total), `every level reached holds only nodes inside ${viewer.username}'s jurisdiction on ${TENANT} — this cannot tell a limited list from a full one`);
+    for (const l of levels) {
+      expect.soft(l.shown, `${l.type}: the filter must offer only boundaries in the viewer's jurisdiction (${l.allowed} of ${l.total})`).toBeLessThanOrEqual(l.allowed);
+    }
+
+    const owned = serviceCodesFor(viewer);
+    const allTypes = prof.complaintTypes?.services ?? [];
+    if (owned.length && owned.length < allTypes.length) {
+      await page.locator('#pgr-filter-subcategory').first().click();
+      await options.first().waitFor({ state: 'visible', timeout: 10_000 });
+      const subTypes = (await options.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+      await page.keyboard.press('Escape');
+      expect.soft(subTypes.length, `the subcategory filter must offer only the ${owned.length} types the viewer's departments own (of ${allTypes.length})`).toBeLessThanOrEqual(owned.length);
+    } else {
+      test.info().annotations.push({ type: 'department', description: `not checked: the viewer's departments own ${owned.length} of ${allTypes.length} types` });
+    }
   });
 });

@@ -133,6 +133,11 @@ export async function uploadFile(auth: EmployeeAuth, tenantId: string, fileName:
 // pick the first active code from MDMS when the configured SERVICE_CODE is
 // unknown on the target tenant.
 
+/** Workflow verificationDocuments for photos already in filestore. */
+export function photoDocuments(fileStoreIds: string[]): Array<Record<string, unknown>> {
+  return fileStoreIds.map((fileStoreId) => ({ documentType: 'PHOTO', fileStoreId, documentUid: '', additionalDetails: {} }));
+}
+
 export interface CitizenAuthSimple {
   token: string;
   userInfo: Record<string, unknown>;
@@ -156,6 +161,12 @@ export interface PgrCreateParams {
    * which is stored as no location. A spec that needs a legacy (0,0) row must
    * pass `{ latitude: 0, longitude: 0 }` explicitly (#1581). */
   geoLocation?: { latitude?: number; longitude?: number };
+  /** Optional landmark, stored on address.landmark. */
+  landmark?: string;
+  /** Optional photos already uploaded to filestore, sent as the workflow's
+   * verificationDocuments (the shape the citizen wizard sends). Omitted when
+   * empty: CRS deployments reject `verificationDocuments: []` (see above). */
+  photoFileStoreIds?: string[];
 }
 
 export interface PgrCreateResult {
@@ -186,6 +197,8 @@ export async function pgrCreate(params: PgrCreateParams): Promise<PgrCreateResul
     workflowAction = 'APPLY',
     extendedAttributes,
     geoLocation,
+    landmark,
+    photoFileStoreIds,
   } = params;
 
   const serviceBody: Record<string, unknown> = {
@@ -199,6 +212,7 @@ export async function pgrCreate(params: PgrCreateParams): Promise<PgrCreateResul
       // No pin is `{}` (stored as no location), the same as the digit-ui create
       // screens. (0, 0) is a real point at sea and showed up as data (#1581).
       geoLocation: geoLocation ?? {},
+      ...(landmark ? { landmark } : {}),
     },
     citizen: { name: citizenName, mobileNumber: citizenPhone },
   };
@@ -218,7 +232,10 @@ export async function pgrCreate(params: PgrCreateParams): Promise<PgrCreateResul
     service: serviceBody,
     // CRS-compatible workflow: omit verificationDocuments entirely.
     // Legacy deployments also accept this shape.
-    workflow: { action: workflowAction },
+    workflow: {
+      action: workflowAction,
+      ...(photoFileStoreIds?.length ? { verificationDocuments: photoDocuments(photoFileStoreIds) } : {}),
+    },
   };
 
   const r = await fetch(`${baseUrl}/pgr-services/v2/request/_create`, {

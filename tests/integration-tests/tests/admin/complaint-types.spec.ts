@@ -151,7 +151,7 @@ Healthy Nai Pepea tenant has 37 seeded types — the count check is loose (> 1) 
     expect(live.length).toBeGreaterThan(0);
   });
 
-  test('2. create → edit → deactivate round-trip', {
+  test('2. create → edit → deactivate round-trip @CMS/93', {
     annotation: {
       type: 'description',
       description: `Drives the full UI round-trip: create a complaint type at root tenant, edit its SLA from 24 to 72 hours through the form, and confirm the change persists. Skips if no active department exists on the tenant (prerequisite for the dept FK).
@@ -203,8 +203,12 @@ Cleanup is API-only — soft-deletes via cleanupMdms in afterAll because there's
 
     await page.getByLabel(/SLA/i).fill('24');
 
+    // CMS/93: a notification naming the new complaint type confirms the create
+    // (matched on the name, not on wording that follows the UI language).
+    const createdToast = page.locator('ol > li').filter({ hasText: name }).first();
     await Promise.all([
       page.waitForURL(LIST_PATH, { timeout: 30_000 }),
+      createdToast.waitFor({ state: 'visible', timeout: 15_000 }),
       page.getByRole('button', { name: /^Create$/ }).click(),
     ]);
 

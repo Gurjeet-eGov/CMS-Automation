@@ -455,6 +455,27 @@ function whyUnresolved(key: PersonaKey, tried: ResolvedPersona[], profile?: Depl
 const resolvedCache = new Map<PersonaKey, ResolvedPersona | null>();
 const diagnostics = new Map<PersonaKey, string>();
 
+/**
+ * The env login named for a persona is tried first, so each *_USER key fills the
+ * persona it is named for even when a login read earlier also qualifies: a GRO
+ * that also holds CSR and a ward jurisdiction must not stand in for
+ * WARD_CSR_USER. Any other login that qualifies stays the fallback.
+ */
+const PREFERRED_SOURCE: Partial<Record<PersonaKey, string>> = {
+  gro: 'env:GRO_USER',
+  'gro-with-department': 'env:GRO_USER',
+  'inbox-viewer': 'env:GRO_USER',
+  lme: 'env:EMPLOYEE_USER',
+  csr: 'env:EMPLOYEE_USER',
+  'ward-scoped-csr': 'env:WARD_CSR_USER',
+};
+
+function inPreferenceOrder(key: PersonaKey, candidates: Candidate[]): Candidate[] {
+  const source = PREFERRED_SOURCE[key];
+  if (!source) return candidates;
+  return [...candidates.filter((c) => c.source === source), ...candidates.filter((c) => c.source !== source)];
+}
+
 export async function resolvePersona(key: PersonaKey, opts?: { profile?: DeploymentProfile }): Promise<ResolvedPersona | null> {
   if (resolvedCache.has(key)) return resolvedCache.get(key)!;
   const profile = opts?.profile ?? getProfile();
@@ -494,7 +515,7 @@ export async function resolvePersona(key: PersonaKey, opts?: { profile?: Deploym
     }
   }
 
-  for (const candidate of candidateCredentials(codes, tenantsOf(profile))) {
+  for (const candidate of inPreferenceOrder(key, candidateCredentials(codes, tenantsOf(profile)))) {
     const principal = await login(candidate);
     if (!principal) continue;
     const persona = await toResolved(candidate, principal, tenantsOf(profile));

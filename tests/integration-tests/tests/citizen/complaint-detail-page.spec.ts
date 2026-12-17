@@ -1,7 +1,8 @@
 import { tenantSlug } from '../utils/identity-bff';
 import { test, expect } from '@playwright/test';
 import { citizenOtpLogin } from '../utils/citizen-login';
-import { BASE_URL } from '../utils/env';
+import { BASE_URL, TENANT } from '../utils/env';
+import { getProfile } from '../utils/profile';
 import { readProvisionedCitizen } from '../utils/citizen-provision';
 import { seedComplaintAsCitizen } from '../utils/seed';
 
@@ -175,4 +176,94 @@ test('complaint location section is hidden when absent and supports valid zero-a
   await openComplaint(ids.primeMeridian);
   await expect(locationHeading(), 'longitude=0 with non-zero latitude is a valid location').toBeVisible();
   await expect(locationMarker()).toHaveCount(1);
+});
+
+// ── CMS sheet cases (2.20): address and long descriptions on citizen details ──
+
+const detailsUrl = (srid: string) => `${BASE_URL}/${tenantSlug()}/digit-ui/citizen/pgr/complaints/${srid}`;
+const flat = (t: string) => t.replace(/\s+/g, ' ').trim();
+
+/** code -> localized boundary name. */
+async function boundaryNames(hierarchyType: string, locale: string): Promise<Map<string, string>> {
+  const j: any = await fetch(
+    `${BASE_URL}/localization/messages/v1/_search?module=${encodeURIComponent(`rainmaker-boundary-${hierarchyType.toLowerCase()}`)}&locale=${encodeURIComponent(locale)}&tenantId=${encodeURIComponent(TENANT)}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ RequestInfo: { apiId: 'Rainmaker' } }) },
+  ).then((r) => r.json()).catch(() => ({}));
+  const out = new Map<string, string>();
+  const prefix = `${hierarchyType.toUpperCase()}_`;
+  for (const m of j?.messages ?? []) {
+    out.set(m.code, m.message);
+    if (String(m.code).startsWith(prefix)) out.set(String(m.code).slice(prefix.length), m.message);
+  }
+  return out;
+}
+
+test.describe('citizen Complaint Details — CMS sheet cases', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('the citizen\'s Complaint Details show the complete address @CMS/72', {
+    annotation: {
+      type: 'description',
+      description: `CMS/72: the citizen's Complaint Details page shows the complaint's complete address.
+
+Steps:
+1. File a complaint through the API at the deployment's filing locality, with a unique landmark.
+2. Read the locality's boundary path (deployment profile) and each level's localized name.
+3. Sign in as the citizen and open the complaint (positive control: the complaint number shows).
+4. Assert every boundary level shows with its localized name, and the landmark shows.`,
+    },
+    tag: ['@area:pgr', '@kind:functional', '@layer:ui', '@persona:citizen'],
+  }, async ({ page }) => {
+    test.setTimeout(150_000);
+    const prof = getProfile();
+    const path = prof.boundary.leafPath;
+    test.skip(!path.length || !prof.boundary.hierarchyType, `no boundary path recorded for ${TENANT}`);
+    const landmark = `PW landmark ${Date.now()}`;
+    const { srid } = await seedComplaintAsCitizen({ localityCode: path[path.length - 1].code, landmark, description: `PW address ${Date.now()}` });
+    const names = await boundaryNames(prof.boundary.hierarchyType!, prof.locales?.[0] ?? 'en_IN');
+
+    await citizenOtpLogin(page);
+    await page.goto(detailsUrl(srid), { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await expect(page.getByText(srid).first(), 'the complaint shows (positive control)').toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(2_000);
+    const body = flat(await page.locator('body').innerText()).toLowerCase();
+    for (const node of path) {
+      const name = names.get(node.code) ?? node.code;
+      expect.soft(body, `the ${node.boundaryType} level shows as "${name}"`).toContain(`${flat(node.boundaryType).toLowerCase()} ${flat(name).toLowerCase()}`);
+    }
+    expect(body, 'the landmark shows').toContain(landmark.toLowerCase());
+  });
+
+  test('a description over 600 characters, with a colon, is saved, returned and shown in full @CMS/126 @CMS/184', {
+    annotation: {
+      type: 'description',
+      description: `CMS/126: a description longer than 600 characters is accepted, saved and shown in full on Complaint Details. CMS/184: the complaint search returns a description containing a colon in full.
+
+Steps:
+1. File a complaint through the API with a description of more than 600 characters that contains a colon.
+2. Search the complaint (PGR _search) as the citizen; assert the description comes back exactly as filed.
+3. Sign in as the citizen and open the complaint; assert the whole description shows (no truncation; the text before the colon included).`,
+    },
+    tag: ['@area:pgr', '@kind:edge-case', '@layer:ui', '@persona:citizen'],
+  }, async ({ page }) => {
+    test.setTimeout(150_000);
+    const description = `PW long description ${Date.now()}: ` + 'the water main near the market road keeps leaking onto the street, '.repeat(10) + 'please fix.';
+    expect(description.length).toBeGreaterThan(600);
+    const { srid } = await seedComplaintAsCitizen({ description });
+    const me = readProvisionedCitizen()!;
+    const found: any = await fetch(`${BASE_URL}/pgr-services/v2/request/_search?tenantId=${encodeURIComponent(TENANT)}&serviceRequestId=${encodeURIComponent(srid)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${me.token}` },
+      body: JSON.stringify({ RequestInfo: { apiId: 'Rainmaker', authToken: me.token } }),
+    }).then((r) => r.json());
+    expect(found?.ServiceWrappers?.[0]?.service?.description, '_search returns the full description').toBe(description);
+
+    await citizenOtpLogin(page);
+    await page.goto(detailsUrl(srid), { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await expect(page.getByText(srid).first(), 'the complaint shows (positive control)').toBeVisible({ timeout: 30_000 });
+    await expect.poll(async () => flat(await page.locator('body').innerText()).includes(flat(description)), {
+      message: 'the whole description shows on Complaint Details',
+      timeout: 20_000,
+    }).toBe(true);
+  });
 });

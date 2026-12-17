@@ -24,8 +24,9 @@ import { tenantSlug } from '../utils/identity-bff';
 import { test, expect, type Page } from '@playwright/test';
 import { loginViaApi } from '../utils/auth';
 import { BASE_URL, TENANT } from '../utils/env';
-import { getPersona } from '../utils/personas';
-import { seedComplaintAsCitizen } from '../utils/seed';
+import { getPersona, type ResolvedPersona } from '../utils/personas';
+import { seedComplaintAsCitizen, uploadCitizenPhoto, driveToPendingAtLme, driveToResolved, driveToReopened } from '../utils/seed';
+import { getProfile } from '../utils/profile';
 
 // getPersona('employee') asks the live deployment who actually holds
 // EMPLOYEE/SUPERUSER instead of assuming ADMIN — it tries FLOW5_EMPLOYEE_USER/
@@ -388,5 +389,207 @@ Steps:
     const shown = await pageText();
     expect(shown.split(description).length, `where the page shows "${afterColon}" it must show the full description "${description}": the text before the colon is missing`)
       .toBe(shown.split(afterColon).length);
+  });
+});
+
+// ── CMS sheet cases (2.20): what employee Complaint Details shows ────────────
+// Each test files its own complaint through the API (and moves it through the
+// workflow there), then opens Complaint Details only to check what renders.
+
+/** Open employee Complaint Details for `srid` signed in as `who`. */
+async function openDetailsAs(page: Page, who: ResolvedPersona, srid: string): Promise<void> {
+  await loginViaApi(page, { tenant: TENANT, authTenant: who.tenant, username: who.username, password: who.password });
+  await page.goto(`${BASE_URL}/${tenantSlug()}/digit-ui/employee/pgr/complaint-details/${srid}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  await page.locator('.digit-viewcard-field-pair').first().waitFor({ state: 'visible', timeout: 30_000 });
+  await expect(page.getByText(srid).first(), `Complaint Details must show ${srid} (positive control)`).toBeVisible({ timeout: 30_000 });
+}
+
+/** The complaint's workflow steps, newest first. */
+async function workflowSteps(token: string, srid: string): Promise<any[]> {
+  const j: any = await fetch(
+    `${BASE_URL}/egov-workflow-v2/egov-wf/process/_search?businessIds=${encodeURIComponent(srid)}&tenantId=${encodeURIComponent(TENANT)}&history=true`,
+    { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ RequestInfo: { apiId: 'Rainmaker', authToken: token } }) },
+  ).then((r) => r.json());
+  return j?.ProcessInstances ?? [];
+}
+
+const ATTACHMENT_THUMB = 'img[alt*="thumbnail" i]:not([alt*="logo" i]):not([class*="logo" i])';
+const loadedWidth = (el: import('@playwright/test').Locator) =>
+  el.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth : 0)).catch(() => 0);
+
+/** fileStoreIds the page asked filestore for (the images it is about to show). */
+function trackFilestoreIds(page: Page): string[] {
+  const ids: string[] = [];
+  page.on('request', (r) => {
+    const m = /[?&]fileStoreIds?=([^&]+)/.exec(r.url());
+    if (m && /filestore/.test(r.url())) ids.push(...decodeURIComponent(m[1]).split(','));
+  });
+  return ids;
+}
+
+async function seedOrSkip<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    test.skip(true, `could not seed the complaint on ${TENANT}: ${(error as Error).message.slice(0, 200)}`);
+    throw error;
+  }
+}
+
+test.describe('employee Complaint Details — CMS sheet cases', () => {
+  test('Story 5.boundary — every boundary level, the landmark and the description show on employee details @CMS/05 @CMS/44', {
+    annotation: {
+      type: 'description',
+      description: `CMS/05: when the boundary hierarchy has several levels, employee Complaint Details shows every level of the complaint's location. CMS/44: the details show the complaint's type, date, locality, status, landmark and description.
+
+Steps:
+1. Read the boundary path of the deployment's filing locality from the deployment profile (root to leaf, one entry per level).
+2. File a complaint at that locality through the API, with a unique landmark and description.
+3. Sign in as the GRO and open its Complaint Details (positive control: the complaint number shows).
+4. Assert one row per boundary level, labelled with the level's name, each with a non-empty localized value (not a raw boundary code).
+5. Assert the Landmark and Description rows show what was filed, and that the type, Filed Date and Current Status rows have values.`,
+    },
+    tag: ['@area:pgr', '@kind:functional', '@layer:ui', '@persona:employee'],
+  }, async ({ page }) => {
+    test.setTimeout(180_000);
+    const path = getProfile().boundary.leafPath;
+    test.skip(path.length < 2, `the deployment profile has no multi-level boundary path on ${TENANT} (levels: ${path.length})`);
+    const leaf = path[path.length - 1].code;
+    const stamp = Date.now();
+    const landmark = `PW landmark ${stamp}`;
+    const description = `PW details rows ${stamp}`;
+    const { srid } = await seedOrSkip(() => seedComplaintAsCitizen({ localityCode: leaf, landmark, description }));
+
+    await openDetailsAs(page, await getPersona('inbox-viewer'), srid);
+    const rows: { label: string; value: string }[] = await page.locator('.digit-viewcard-field-pair').evaluateAll((els) =>
+      els.map((el) => ({
+        label: (el.querySelector('.digit-viewcard-label')?.textContent || '').trim(),
+        value: (el.querySelector('.digit-viewcard-value')?.textContent || '').trim(),
+      })),
+    );
+    const norm = (t: string) => t.toLowerCase().replace(/[_\s]+/g, ' ').trim();
+    for (const level of path) {
+      const row = rows.find((r) => norm(r.label) === norm(level.boundaryType));
+      expect(row, `a "${level.boundaryType}" row (boundary level) must show; rows: ${rows.map((r) => r.label).join(', ')}`).toBeTruthy();
+      expect(row!.value.length, `the "${level.boundaryType}" row must have a value`).toBeGreaterThan(0);
+      expect(row!.value, `the "${level.boundaryType}" row must show a localized name, not the raw code ${level.code}`).not.toBe(level.code);
+    }
+    expect(await valueForLabel(page, 'Landmark'), 'the Landmark row must show the filed landmark').toBe(landmark);
+    expect(await valueForLabel(page, 'Description'), 'the Description row must show the filed description').toBe(description);
+    expect(await valueForLabel(page, 'Filed Date')).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
+    expect((await valueForLabel(page, 'Current Status')).length, 'the Current Status row must have a value').toBeGreaterThan(0);
+  });
+
+  test('Story 5.attachments — the citizen\'s photo shows in Attachments for the GRO, the LME and the CSR @CMS/17', {
+    annotation: {
+      type: 'description',
+      description: `CMS/17: when a citizen files a complaint with a photo, employee Complaint Details shows that photo in the Attachments section for the CSR, the GRO and the LME.
+
+Steps:
+1. Upload a photo to filestore and file a complaint with it through the API, the way the citizen wizard attaches photos.
+2. Sign in as the GRO and open Complaint Details while the complaint waits for assignment; assert the page fetches the filed photo and shows a loaded attachment thumbnail (positive control: attachments render on this page).
+3. Assign the complaint to the LME through the API.
+4. For each of the GRO, the LME and the CSR (each login checked once; one login may hold several of these roles), open Complaint Details again and assert the filed photo is still fetched and shown.`,
+    },
+    tag: ['@area:pgr', '@kind:functional', '@layer:ui', '@persona:employee'],
+  }, async ({ page }) => {
+    test.setTimeout(240_000);
+    const photo = await seedOrSkip(() => uploadCitizenPhoto());
+    const { srid } = await seedOrSkip(() => seedComplaintAsCitizen({ description: `PW attachment ${Date.now()}`, photoFileStoreIds: [photo] }));
+
+    const showsPhoto = async (who: ResolvedPersona, label: string, soft: boolean) => {
+      const requested = trackFilestoreIds(page);
+      await openDetailsAs(page, who, srid);
+      const thumb = page.locator(ATTACHMENT_THUMB).filter({ visible: true }).first();
+      const shown = await thumb.waitFor({ state: 'visible', timeout: 20_000 }).then(() => true, () => false);
+      const ex = soft ? expect.soft : expect;
+      ex(shown, `${label}: the Attachments section must show the citizen's photo`).toBe(true);
+      if (shown) await expect.poll(() => loadedWidth(thumb), { message: `${label}: the attachment must load`, timeout: 15_000 }).toBeGreaterThan(0);
+      ex(requested, `${label}: the page must fetch the photo the citizen filed`).toContain(photo);
+      await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    };
+
+    const gro = await getPersona('inbox-viewer');
+    await showsPhoto(gro, 'GRO, before assignment', false);
+
+    await seedOrSkip(() => driveToPendingAtLme(srid));
+    const checked = new Map<string, string[]>();
+    for (const key of ['inbox-viewer', 'lme', 'csr'] as const) {
+      const who = await getPersona(key);
+      const roles = checked.get(who.username);
+      if (roles) { roles.push(key); continue; }
+      checked.set(who.username, [key]);
+      await showsPhoto(who, `${key}, after assignment`, true);
+    }
+    test.info().annotations.push({ type: 'personas', description: [...checked.values()].map((k) => k.join('+')).join(', ') });
+  });
+
+  test('Story 5.reopen-photo — the photo a citizen attaches on reopen shows in the timeline @CMS/16', {
+    annotation: {
+      type: 'description',
+      description: `CMS/16: when a citizen reopens a complaint with a photo, employee Complaint Details shows that photo in the timeline (on the reopen entry).
+
+Steps:
+1. File a complaint with photo A through the API, assign it, resolve it, then reopen it as the citizen with photo B and a unique comment (all through the API).
+2. Sign in as the GRO and open Complaint Details; assert the reopen entry (its comment) shows in the timeline (positive control).
+3. Assert the timeline (not the Attachments section) holds an image.`,
+    },
+    tag: ['@area:pgr', '@kind:functional', '@layer:ui', '@persona:employee'],
+  }, async ({ page }) => {
+    test.setTimeout(240_000);
+    const comment = `PW reopen photo ${Date.now()}`;
+    const [photoA, photoB] = await seedOrSkip(() => Promise.all([uploadCitizenPhoto(), uploadCitizenPhoto()]));
+    const { srid } = await seedOrSkip(() => seedComplaintAsCitizen({ description: `PW reopen photo complaint ${Date.now()}`, photoFileStoreIds: [photoA] }));
+    await seedOrSkip(async () => { await driveToPendingAtLme(srid); await driveToResolved(srid); await driveToReopened(srid, [photoB], comment); });
+
+    await openDetailsAs(page, await getPersona('inbox-viewer'), srid);
+    await expect(page.locator('.timeline-subelements').filter({ hasText: comment }), 'the reopen entry must show in the timeline').toHaveCount(1, { timeout: 20_000 });
+
+    // Images inside the timeline: the smallest element holding every timeline entry.
+    const inTimeline = await page.evaluate(() => {
+      const entries = Array.from(document.querySelectorAll('.timeline-subelements'));
+      let box: Element | null = entries[0]?.parentElement ?? null;
+      while (box && !entries.every((e) => box!.contains(e))) box = box.parentElement;
+      if (!box || box.querySelector('.digit-viewcard-field-pair')) return { isolated: false, images: 0 };
+      return { isolated: true, images: box.querySelectorAll('img').length };
+    });
+    expect(inTimeline.isolated, 'the timeline must be a section of its own (not the details card)').toBe(true);
+    expect(inTimeline.images, 'the reopen photo must show in the timeline').toBeGreaterThan(0);
+  });
+
+  test('Story 5.actors — each timeline entry names the user who took that action @CMS/137', {
+    annotation: {
+      type: 'description',
+      description: `CMS/137: the timeline shows, for each action, the name of the user who performed it (not the assignee); the ASSIGN entry also names the employee it was assigned to.
+
+Steps:
+1. File a complaint through the API, then assign it (GRO), resolve it (LME) and reopen it (citizen), each with its own comment.
+2. Read the complaint's workflow record: for each step, the user who took it (assigner), the comment, and for ASSIGN the assignee.
+3. Sign in as the GRO and open Complaint Details.
+4. For each step with a comment, find its timeline entry by the comment (positive control) and assert the entry shows the name of the user who took that step.
+5. The ASSIGN entry also shows the name of the employee it was assigned to.`,
+    },
+    tag: ['@area:pgr', '@kind:functional', '@layer:ui', '@persona:employee'],
+  }, async ({ page }) => {
+    test.setTimeout(240_000);
+    const { srid } = await seedOrSkip(() => seedComplaintAsCitizen({ description: `PW timeline actors ${Date.now()}` }));
+    await seedOrSkip(async () => { await driveToPendingAtLme(srid); await driveToResolved(srid); await driveToReopened(srid, undefined, `PW reopen ${Date.now()}`); });
+
+    const gro = await getPersona('inbox-viewer');
+    const steps = (await workflowSteps(gro.token, srid)).filter((s) => s.comment && s.assigner?.name);
+    expect(steps.map((s) => s.action).sort(), 'the workflow record must hold the three commented steps').toEqual(['ASSIGN', 'REOPEN', 'RESOLVE']);
+
+    await openDetailsAs(page, gro, srid);
+    for (const step of steps) {
+      const entry = page.locator('.timeline-subelements').filter({ hasText: step.comment });
+      await expect(entry, `the ${step.action} entry must show in the timeline`).toHaveCount(1, { timeout: 20_000 });
+      const text = (await entry.innerText()).normalize('NFC');
+      expect.soft(text, `the ${step.action} entry must name the user who took it`).toContain(String(step.assigner.name).normalize('NFC'));
+      if (step.action === 'ASSIGN') {
+        const assignee = String(step.assignes?.[0]?.name ?? '').normalize('NFC');
+        expect(assignee, 'the workflow record names the assignee').toBeTruthy();
+        expect.soft(text, 'the ASSIGN entry must also name the employee it was assigned to').toContain(assignee);
+      }
+    }
   });
 });

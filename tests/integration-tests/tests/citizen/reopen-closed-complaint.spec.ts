@@ -30,6 +30,8 @@ test.use({ trace: 'off', video: 'off' });
 import { citizenOtpLogin } from '../utils/citizen-login';
 import { seedComplaintAsCitizen, driveToPendingAtLme, driveToResolved } from '../utils/seed';
 import { BASE_URL } from '../utils/env';
+import { getPrincipal, apiReject } from '../utils/employee-ui';
+import { getPersona } from '../utils/personas';
 
 test.describe('Citizen reopen-complaint UI', () => {
   let serviceRequestId: string;
@@ -93,4 +95,64 @@ beforeAll is API-only because the reopen UI requires the complaint to be in RESO
       'reopen step 0 should expose a Next control',
     ).toContainText(/Next/i);
   });
+});
+
+// ── CMS/29: the citizen completes a reopen from the UI ───────────────────────
+
+test.describe('Citizen reopens a closed-out complaint (CMS sheet)', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  for (const state of ['RESOLVED', 'REJECTED'] as const) {
+    test(`the citizen reopens a ${state.toLowerCase()} complaint from Complaint Details @CMS/29`, {
+      annotation: {
+        type: 'description',
+        description: `CMS/29: the citizen can reopen a ${state.toLowerCase()} complaint.
+
+Steps:
+1. File a complaint through the API and move it to ${state} (${state === 'RESOLVED' ? 'assign, then resolve' : 'reject as the GRO'}).
+2. Sign in as the citizen and open its Complaint Details; assert a Re-open link shows (positive control) and follow it.
+3. Choose the first reason, then continue through the reopen steps (skipping the optional photo, filling any comment box) until the reopen is submitted.
+4. Assert the _update response shows the complaint back at PENDINGFORASSIGNMENT.`,
+      },
+      tag: ['@area:pgr', '@kind:functional', '@layer:ui', '@persona:citizen'],
+    }, async ({ page }) => {
+      test.setTimeout(180_000);
+      const { srid } = await seedComplaintAsCitizen({ description: `PW reopen ${state} ${Date.now()}` });
+      if (state === 'RESOLVED') {
+        await driveToPendingAtLme(srid);
+        await driveToResolved(srid);
+      } else {
+        const gro = await getPersona('gro');
+        expect(await apiReject((await getPrincipal(gro.username, gro.password))!, srid, 'PW reject before reopen')).toBe('REJECTED');
+      }
+
+      await citizenOtpLogin(page);
+      await page.goto(`${BASE_URL}/${tenantSlug()}/digit-ui/citizen/pgr/complaints/${srid}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+      const reopen = page.getByRole('link', { name: /^\s*Re-?open\s*$/i }).first();
+      await expect(reopen, `a ${state.toLowerCase()} complaint offers Re-open`).toBeVisible({ timeout: 30_000 });
+      await reopen.click();
+
+      const radio = page.locator('input[type="radio"]').first();
+      await expect(radio, 'the reopen reasons render').toBeAttached({ timeout: 20_000 });
+      await radio.evaluate((el: HTMLInputElement) => el.click());
+      if (!(await radio.isChecked())) await radio.locator('xpath=ancestor::label[1] | following-sibling::*[1]').first().click();
+      await expect(radio, 'a reopen reason is chosen').toBeChecked();
+
+      let service: any = null;
+      for (let step = 0; step < 6 && !service; step++) {
+        const box = page.locator('textarea:visible').first();
+        if (await box.count()) await box.fill(`PW reopen comment ${Date.now()}`);
+        // The photo step's Next needs a photo; "Skip and continue" moves on without one.
+        const skip = page.getByText(/^\s*Skip and continue\s*$/i).filter({ visible: true }).first();
+        const next = (await skip.count()) ? skip : page.locator('button.submit-bar, button:has-text("Submit"), button:has-text("Next")').filter({ visible: true }).first();
+        const [resp] = await Promise.all([
+          page.waitForResponse((r) => /pgr-services\/v2\/request\/_update/.test(r.url()) && r.request().method() === 'POST', { timeout: 8_000 }).catch(() => null),
+          next.click(),
+        ]);
+        if (resp) service = ((await resp.json().catch(() => ({}))) as any)?.ServiceWrappers?.[0]?.service ?? { applicationStatus: `HTTP ${resp.status()}` };
+      }
+      expect(service, 'the reopen must be submitted (an _update request)').toBeTruthy();
+      expect(service.applicationStatus, 'the reopened complaint is back at PENDINGFORASSIGNMENT').toBe('PENDINGFORASSIGNMENT');
+    });
+  }
 });

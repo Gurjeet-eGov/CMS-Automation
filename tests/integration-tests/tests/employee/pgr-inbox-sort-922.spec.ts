@@ -42,7 +42,7 @@ import {
   EMPLOYEE_USER, EMPLOYEE_PASS, generateCitizenPhone,
 } from '../utils/env';
 import {
-  getPrincipal, loginEmployeeBrowser, readInboxRows, fetchService, showAllInboxRows,
+  getPrincipal, loginEmployeeBrowser, readInboxRows, fetchService, showAllInboxRows, waitForInboxSettled,
   type Principal,
 } from '../utils/employee-ui';
 import { getProfile } from '../utils/profile';
@@ -237,5 +237,84 @@ test.describe('employee inbox-v2 — column header sort (issue #922)', () => {
     const header = page.locator('[role="columnheader"]', { hasText: /Current Owner/i }).first();
     await expect(header).toBeVisible();
     expect(await header.locator('.__rdt_custom_sort_icon__').count(), 'Owner column renders no sort icon').toBe(0);
+  });
+});
+
+// ── CMS/120: the SLA column sorts every record server-side, and a status filter keeps the sort ──
+
+/** SLA (days remaining) of each visible row, in row order. */
+async function slaValues(page: Page): Promise<number[]> {
+  await waitForInboxSettled(page);
+  await page.locator('[role="row"] [role="cell"]').first().waitFor({ state: 'visible', timeout: 15_000 }).catch(() => undefined);
+  return page.locator('[role="row"]').evaluateAll((rows) =>
+    rows
+      .map((r) => Array.from(r.querySelectorAll('[role="cell"], [role="gridcell"]')).map((c) => ((c as HTMLElement).innerText || '').trim()))
+      .filter((cells) => cells.length >= 5 && /-PGR-/.test(cells[0]))
+      .map((cells) => Number(cells[4]))
+      .filter((n) => Number.isFinite(n)),
+  );
+}
+
+const sortedAs = (xs: number[], order: string) =>
+  xs.every((x, i) => i === 0 || (order === 'ASC' ? xs[i - 1] <= x : xs[i - 1] >= x));
+
+test.describe('employee inbox-v2 — SLA sort (CMS sheet)', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('clicking SLA sorts all records server-side both ways, and a status filter keeps the sort @CMS/120', {
+    annotation: {
+      type: 'description',
+      description: `CMS/120: the SLA column can be sorted; the sort orders all records server-side, and a status filter applies along with the sort.
+
+Steps:
+1. Open the inbox on All Complaints at the largest page size (positive control: the SLA column header shows).
+2. Click the SLA header; assert the search it sends asks the server to sort by SLA, and the rows' SLA values follow that order.
+3. Click it again; assert the order flips in the request and in the rows.
+4. Tick one status (PENDINGATLME) and Apply; assert the search keeps the SLA sort and asks only for that status, the rows share one status (PGR confirms PENDINGATLME for the first) and are still in SLA order.`,
+    },
+    tag: ['@area:pgr', '@kind:functional', '@layer:ui', '@persona:employee'],
+  }, async ({ page }) => {
+    test.skip(!!seedSkip, seedSkip);
+    await openInbox(page);
+    await showAllInboxRows(page);
+    await expect(page.locator('[role="columnheader"]', { hasText: /SLA/i }).first(), 'the SLA column shows (positive control)').toBeVisible();
+
+    const first = await clickSortHeader(page, /SLA/i).catch(() => '');
+    expect(first, 'clicking the SLA header must re-query the server').toContain('sortBy=sla');
+    const order1 = /sortOrder=(ASC|DESC)/.exec(first)?.[1] ?? '';
+    expect(order1, 'the request names a sort order').not.toBe('');
+    const sla1 = await slaValues(page);
+    expect(sla1.length, `rows with SLA values show after the sort (request: ${first.replace(/^.*\?/, '?').slice(0, 200)})`).toBeGreaterThan(1);
+    expect(sortedAs(sla1, order1), `rows follow sortOrder=${order1}: ${sla1.join(', ')}`).toBe(true);
+
+    const second = await clickSortHeader(page, /SLA/i);
+    const order2 = /sortOrder=(ASC|DESC)/.exec(second)?.[1] ?? '';
+    expect(second).toContain('sortBy=sla');
+    expect(order2, 'a second click flips the order').not.toBe(order1);
+    const sla2 = await slaValues(page);
+    expect(sortedAs(sla2, order2), `rows follow sortOrder=${order2}: ${sla2.join(', ')}`).toBe(true);
+
+    const box = page.locator('input[type="checkbox"][value="PENDINGATLME"]');
+    const statusLabel = (await box.evaluate((el: HTMLInputElement) => (el.closest('.digit-checkbox-container') as HTMLElement)?.innerText?.trim() || '')).split('\n').pop()!.trim();
+    if (!(await box.isChecked())) await box.locator('xpath=ancestor::*[contains(@class,"digit-checkbox-container")][1]').locator('label.digit-custom-checkbox').first().click();
+    await expect(box).toBeChecked();
+    const [resp] = await Promise.all([
+      page.waitForResponse((r) => SEARCH_RE.test(r.url()) && r.request().method() === 'POST', { timeout: 20_000 }),
+      page.getByRole('button', { name: /ES_COMMON_APPLY|^APPLY$|^Apply$/ }).first().click(),
+    ]);
+    const filtered = decodeURIComponent(resp.url());
+    expect(filtered, 'the filtered search keeps the SLA sort').toContain('sortBy=sla');
+    expect(filtered, 'the filtered search keeps the sort order').toContain(`sortOrder=${order2}`);
+    expect(filtered).toContain('applicationStatus=PENDINGATLME');
+    expect(filtered).not.toContain('applicationStatus=PENDINGFORASSIGNMENT');
+    const rows = await readInboxRows(page);
+    test.skip(rows.length === 0, `no complaint at PENDINGATLME is visible to ${EMPLOYEE_USER} on ${TENANT}`);
+    // Compare rows with each other and with PGR, not with the filter's label: on 2.20 the
+    // filter option and the row can word the same state differently.
+    expect(new Set(rows.map((r) => r.status)).size, `every row shows one status (filter option: "${statusLabel}")`).toBe(1);
+    const sample: any = await fetchService(admin!, rows[0].srid);
+    expect(sample?.applicationStatus, 'the filtered rows are at PENDINGATLME').toBe('PENDINGATLME');
+    const sla3 = await slaValues(page);
+    expect(sortedAs(sla3, order2), `filtered rows still follow sortOrder=${order2}: ${sla3.join(', ')}`).toBe(true);
   });
 });

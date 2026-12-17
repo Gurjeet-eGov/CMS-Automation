@@ -32,7 +32,7 @@ import { BASE_URL, TENANT } from '../utils/env';
 import { resolveSeedPlan, type ResolvedPersona } from '../utils/personas';
 import { seedComplaintAsCitizen } from '../utils/seed';
 import {
-  loginEmployeeBrowser, apiStatus, takeAction, type Principal,
+  loginEmployeeBrowser, apiStatus, apiReject, takeAction, type Principal,
 } from '../utils/employee-ui';
 
 /** Adapt a personas.ts ResolvedPersona to employee-ui.ts's Principal shape. */
@@ -154,5 +154,86 @@ test.describe('employee PGR REJECT through the Take-Action UI', () => {
       body.includes(reasonLabel) || body.includes(`[${auditCode}]`),
       `rejection reason on timeline (expected "${reasonLabel}" or "[${auditCode}]")`,
     ).toBeTruthy();
+  });
+});
+
+/**
+ * Manual cases CMS/63 and CMS/22: Reject has no assignee, in the popup or on the
+ * timeline. Each test seeds its own complaint through the API and uses the UI only
+ * for the popup or the timeline.
+ */
+test.describe('employee Reject: no assignee in the popup or on the timeline', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  async function openDetails(page: Page, id: string): Promise<void> {
+    const ok = await loginEmployeeBrowser(page, actorUser, actorPass);
+    test.skip(!ok, `login failed for ${actorUser}`);
+    await page.goto(`${BASE_URL}/${tenantSlug()}/digit-ui/employee/pgr/complaint-details/${id}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.locator('.digit-viewcard-field-pair, .v2-pgr-details').first().waitFor({ state: 'visible', timeout: 30_000 });
+    await page.waitForTimeout(3_000);
+  }
+
+  test('the Reject popup offers rejection reasons and a comment, no assignee @CMS/63', {
+    tag: ['@persona:employee', '@area:pgr', '@layer:ui', '@kind:regression'],
+    annotation: {
+      type: 'description',
+      description: [
+        'CMS/63: when the GRO rejects a complaint, the popup has no assignee dropdown: only the rejection reason and comments.',
+        'Steps:',
+        '1. Seed a complaint through the API (PENDINGFORASSIGNMENT).',
+        '2. As the GRO, open Take Action → Reject.',
+        '3. Assert the popup has exactly one dropdown, its options are the MDMS RejectionReasons (same count), and none is an employee ("<name> (<department>)").',
+        '4. Assert the comment box is there. Nothing is submitted.',
+      ].join('\n'),
+    },
+  }, async ({ page }) => {
+    test.skip(!!setupSkip, setupSkip);
+    test.skip(!reasonCodes.length, `no RAINMAKER-PGR.RejectionReasons seeded on ${TENANT}`);
+    const created = await seedComplaintAsCitizen({ description: `reject-popup ${new Date().toISOString()}` });
+    test.skip(created.status !== 'PENDINGFORASSIGNMENT', `seed landed at ${created.status}, not PENDINGFORASSIGNMENT`);
+    await openDetails(page, created.srid);
+
+    await takeAction(page, /^reject$/i);
+    await expect(page.getByText(/PGR_ACTION_REJECT|Reject Complaint|Reject/i).first()).toBeVisible({ timeout: 10_000 });
+    // The dropdown component nests several wrappers with the same class, so count its visible input.
+    const dropdownInputs = page.locator('.digit-dropdown-employee-select-wrap input[type="text"]:visible');
+    await expect(dropdownInputs, 'the Reject popup has exactly one dropdown (the rejection reason)').toHaveCount(1);
+    await expect(page.locator('textarea').first(), 'the Reject popup has a comment box').toBeVisible();
+
+    await dropdownInputs.first().click();
+    await page.waitForTimeout(800);
+    const options = page.locator('.digit-dropdown-options-card .digit-dropdown-item');
+    await expect(options.first(), 'the reason dropdown lists options').toBeVisible({ timeout: 10_000 });
+    const labels = (await options.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+    expect(labels.length, `the options are the ${reasonCodes.length} MDMS rejection reasons`).toBe(reasonCodes.length);
+    expect(labels.filter((l) => /\(.+\)\s*$/.test(l)), 'no option is an employee ("<name> (<department>)")').toEqual([]);
+  });
+
+  test('a rejected complaint\'s timeline names the GRO who rejected it @CMS/22', {
+    tag: ['@persona:employee', '@area:pgr', '@layer:ui', '@kind:regression'],
+    annotation: {
+      type: 'description',
+      description: [
+        'CMS/22: with no assignee (Reject), the employee timeline shows the name of the employee who took the action.',
+        'Steps:',
+        '1. Seed a complaint and REJECT it through the API as the GRO, with a unique comment.',
+        '2. Open the complaint as the GRO and find the checkpoint holding that comment.',
+        "3. Assert it shows the GRO's name (from the GRO's own login).",
+      ].join('\n'),
+    },
+  }, async ({ page }) => {
+    test.skip(!!setupSkip, setupSkip);
+    const groName = String(reader!.userInfo?.name ?? '').trim();
+    test.skip(!groName, `no display name in the login of ${actorUser}, so there is no name to look for`);
+    const created = await seedComplaintAsCitizen({ description: `reject-timeline ${new Date().toISOString()}` });
+    test.skip(created.status !== 'PENDINGFORASSIGNMENT', `seed landed at ${created.status}, not PENDINGFORASSIGNMENT`);
+    const comment = `[${reasonCodes[0] ?? 'DUPLICATE'}] API-REJECT ${Date.now()}`;
+    expect(await apiReject(reader!, created.srid, comment)).toBe('REJECTED');
+
+    await openDetails(page, created.srid);
+    await expect(page.getByText(/Complaint Timeline|CS_COMPLAINT_DETAILS_COMPLAINT_TIMELINE/i).first()).toBeVisible({ timeout: 10_000 });
+    const checkpoint = page.locator('.timeline-subelements').filter({ hasText: comment.split('] ')[1] });
+    await expect(checkpoint, 'the REJECT checkpoint (with the API comment) renders once').toHaveCount(1);
+    expect(await checkpoint.innerText(), `the REJECT entry names the GRO who rejected (${groName})`).toContain(groName);
   });
 });

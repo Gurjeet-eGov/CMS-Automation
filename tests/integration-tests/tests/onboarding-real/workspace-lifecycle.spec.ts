@@ -15,7 +15,7 @@ test.use({ trace: 'off' });
  * removed member. Runs leave the tenant behind (no tenant delete API exists);
  * its slug starts with `e2e-`.
  */
-test('signup -> workspace DONE -> complaint lifecycle -> member removal on a fresh tenant', async () => {
+test('signup -> workspace DONE -> complaint lifecycle -> member removal on a fresh tenant @EN2.20/001 @EN2.20/007 @EN2.20/012 @EN2.20/013 @EN2.20/021 @EN2.20/025 @EN2.20/028 @EN2.20/029 @EN2.20/031 @EN2.20/033 @EN2.20/037 @EN2.20/038', async () => {
   const missing = missingConfig();
   test.skip(missing.length > 0, `Real-stack onboarding gate; unset: ${missing.join(', ')}`);
   test.setTimeout(20 * 60_000);
